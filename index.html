@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PACHI TRACKER">
+<meta name="theme-color" content="#f2b01e">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23171a2b'/%3E%3Ccircle cx='90' cy='90' r='62' fill='none' stroke='%23f2b01e' stroke-width='8'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='72' fill='%23f2b01e'%3E777%3C/text%3E%3C/svg%3E">
+<title>PACHI TRACKER Mobile（お試し版）</title>
+<style>
+:root{
+  --bg:#eef0f6;--card:#fff;--fg:#171a2b;--mute:#626880;--line:#d9dce8;--accent:#f2b01e;--on:#1d1600;--plus:#1463d6;--minus:#cc2f45;
+  --num:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Zen Kaku Gothic New",system-ui,-apple-system,sans-serif;
+  color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#101226;--card:#1b1e38;--fg:#eef0fb;--mute:#9ea4c4;--line:#31355a;--plus:#62a8ff;--minus:#ff6f81;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#101226;--card:#1b1e38;--fg:#eef0fb;--mute:#9ea4c4;--line:#31355a;--plus:#62a8ff;--minus:#ff6f81;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
+main{max-width:480px;margin:auto;padding-block:12px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 2px}
+h1{font:700 20px var(--num);letter-spacing:.08em;margin:0}
+.badge{background:var(--accent);color:var(--on);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+h2{font-size:13px;color:var(--mute);margin:20px 0 6px}
+.card{background:var(--card);border-radius:12px;padding:14px;min-width:0}
+.big{font:700 54px/1.1 var(--num);font-variant-numeric:tabular-nums}
+.p{color:var(--plus)}.m{color:var(--minus)}.s{color:var(--mute);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.grid b{display:block;font:600 21px var(--num)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row>div{min-width:0;overflow-wrap:anywhere}
+.row b{font:600 20px var(--num);white-space:nowrap}
+input,textarea,select,button{font:inherit;font-size:16px;color:var(--fg);border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;min-height:46px}
+input,textarea,select{width:100%;min-width:0}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{min-height:40px;padding:6px 9px;font-size:14px}
+button.on,.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+.primary{width:100%;margin-top:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input.money{font:700 30px var(--num);text-align:right}
+nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav button{flex:1;max-width:110px;border:0;border-radius:0;min-height:58px;padding:0;font-size:11px;white-space:nowrap;color:var(--mute)}
+nav button.on{background:var(--accent);color:var(--on)}
+.note{border:1px dashed var(--mute);border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:10px}
+.month{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:10px;text-align:center}
+.cal button{padding:2px 0;min-height:50px;border-radius:8px;font-size:13px;line-height:1.3}
+.cal button b{display:block;font:600 13px var(--num);min-height:17px;white-space:nowrap}
+.cal button.sel{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--card))}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+</head>
+<body>
+<main id="app"></main><nav id="nav"></nav>
+<script>
+const LIMIT=30, KEY='pachiTrackerMobile';
+let db={rec:[],budget:0};
+try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+if(!Array.isArray(db.rec))db.rec=[];
+let tab='home',edit=null,form,msg='',armed='',month='',day='',all=false;
+const $=id=>document.getElementById(id);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';
+const pl=n=>`<span class="${n>0?'p':n<0?'m':''}">${n>0?'+':''}${yen(n)}</span>`;
+const diff=r=>r.out-r.in, sum=(a,f)=>a.reduce((t,r)=>t+f(r),0);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}}
+const data=()=>db.rec;
+const sorted=()=>[...data()].sort((a,b)=>b.date.localeCompare(a.date));
+const blank=()=>({date:ymd(new Date()),type:db.rec.at(-1)?.type||'スロット',name:'',shop:db.rec.at(-1)?.shop||'',in:'',out:'',hours:'',memo:''});
+const item=r=>`<div class="row"><div>${esc(r.name)}<div class="s">${esc(r.date)} ${esc(r.type)} ${esc(r.shop)}</div></div><div><b>${pl(diff(r))}</b>${tab==='list'?`<div class="chips"><button data-edit="${esc(r.id)}">編集</button><button data-del="${esc(r.id)}">${armed===r.id?'本当に削除':'削除'}</button></div>`:''}</div></div>`;
+function group(f){const g={};data().forEach(r=>(g[f(r)]??=[]).push(r));return Object.entries(g).map(([k,a])=>({k,n:a.length,t:sum(a,diff),w:a.filter(r=>diff(r)>0).length}))}
+const table=g=>g.length?`<div class="card">${g.map(x=>`<div class="row"><div>${esc(x.k)}<div class="s">${x.n}回 勝率${x.n?Math.round(x.w/x.n*100):0}%</div></div><b>${pl(x.t)}</b></div>`).join('')}</div>`:`<div class="card"><div class="s">記録はありません。</div></div>`;
+const chips=(f,list)=>list.length?`<div class="chips">${list.map(v=>`<button data-pick="${f}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:'';
+const recent=f=>[...new Set([...db.rec].reverse().map(r=>r[f]).filter(Boolean))].slice(0,5);
+const money=(f,l)=>`<label for="${f}">${l}（円）</label><input class="money" id="${f}" inputmode="numeric" placeholder="0" value="${esc(form[f])}"><div class="chips">${[500,1000,5000,10000].map(v=>`<button data-add="${f}" data-v="${v}">+${v.toLocaleString()}</button>`).join('')}<button data-add="${f}" data-v="0">消す</button></div>`;
+const short=n=>(n>0?'+':n<0?'-':'±')+(Math.abs(n)>=10000?+(Math.abs(n)/10000).toFixed(1)+'万':Math.abs(n).toLocaleString());
+const views={
+home(){const m=ymd(new Date()).slice(0,7),a=data().filter(r=>r.date.startsWith(m)),inv=sum(a,r=>r.in),recentList=sorted().slice(0,5);
+return `<div class="card"><div class="s">今月の収支</div><div class="big">${pl(sum(a,diff))}</div><div class="grid"><div><span class="s">投資</span><b>${yen(inv)}</b></div><div><span class="s">回収</span><b>${yen(sum(a,r=>r.out))}</b></div><div><span class="s">勝敗</span><b>${a.filter(r=>diff(r)>0).length}勝${a.filter(r=>diff(r)<0).length}敗</b></div></div></div>
+${db.budget?`<h2>今月の予算</h2><div class="card"><div class="bar"><i style="width:${Math.min(100,inv/db.budget*100)}%"></i></div><div class="${inv>db.budget?'m':'s'}">${inv>db.budget?yen(inv-db.budget)+' オーバー':'残り '+yen(db.budget-inv)}</div></div>`:''}
+<h2>最近の遊技</h2><div class="card">${recentList.length?recentList.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>`},
+add(){return `<div class="note">お試し版：最大${LIMIT}件まで記録できます（現在 ${db.rec.length} / ${LIMIT}件）</div>
+<div class="two">${['スロット','パチンコ'].map(t=>`<button class="${form.type===t?'on':''}" data-pick="type" data-v="${t}">${t}</button>`).join('')}</div>
+<label for="date">遊技日</label><input type="date" id="date" value="${esc(form.date)}">
+<label for="name">機種名</label><input id="name" value="${esc(form.name)}">${chips('name',recent('name'))}
+${money('in','投資')}${money('out','回収')}
+<div class="card" style="margin-top:12px"><span class="s">今回の収支</span><div class="big" id="pv"></div></div>
+<label for="shop">店舗名（任意）</label><input id="shop" value="${esc(form.shop)}">${chips('shop',recent('shop'))}
+<label for="hours">遊技時間（任意）</label><input id="hours" inputmode="decimal" placeholder="例 3.5" value="${esc(form.hours)}">
+<label for="memo">メモ（任意）</label><textarea id="memo" rows="2">${esc(form.memo)}</textarea>
+<button class="primary" id="saveBtn">${edit?'変更を保存':'記録する'}</button>`},
+list(){const [y,m]=month.split('-').map(Number),a=data().filter(r=>r.date.startsWith(month));
+let cells='日月火水木金土'.split('').map(w=>`<span class="s">${w}</span>`).join('')+'<span></span>'.repeat(new Date(y,m-1,1).getDay());
+for(let i=1;i<=new Date(y,m,0).getDate();i++){const k=month+'-'+String(i).padStart(2,'0'),x=a.filter(r=>r.date===k),t=sum(x,diff);
+cells+=`<button data-day="${k}" class="${k===day?'sel':''}" aria-pressed="${k===day}" aria-label="${m}月${i}日 ${x.length?yen(t):'記録なし'}">${i}<b class="${t>0?'p':t<0?'m':''}">${x.length?short(t):''}</b></button>`}
+const picked=data().filter(r=>r.date===day),allList=sorted();
+return `<div class="card"><div class="month"><button data-move="-1" aria-label="前の月">◀</button><div><div>${y}年${m}月</div><div class="big" style="font-size:34px">${pl(sum(a,diff))}</div></div><button data-move="1" aria-label="次の月">▶</button></div><div class="cal">${cells}</div></div>
+<h2>${esc(day.slice(5).replace('-','/'))} の記録</h2><div class="card">${picked.length?picked.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>
+<button class="primary" id="dayAdd">この日の記録を追加</button>
+<button class="primary" id="allBtn">${all?'一覧を閉じる':'すべての履歴を見る'}</button>${all?`<div class="card" style="margin-top:10px">${allList.length?allList.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>`:''}`},
+stats(){const h=data().filter(r=>r.hours>0);
+return `<div class="card"><span class="s">通算収支</span><div class="big">${pl(sum(data(),diff))}</div>${h.length?`<div>時給 ${pl(sum(h,diff)/sum(h,r=>r.hours))}</div>`:''}</div>
+<h2>機種別</h2>${table(group(r=>r.name).sort((a,b)=>b.t-a.t))}
+<h2>月別</h2>${table(group(r=>r.date.slice(0,7)).sort((a,b)=>b.k.localeCompare(a.k)))}
+<h2>曜日別</h2>${table(group(r=>'日月火水木金土'[new Date(r.date+'T00:00').getDay()]+'曜日').sort((a,b)=>'日月火水木金土'.indexOf(a.k[0])-'日月火水木金土'.indexOf(b.k[0])))}`},
+set(){return `<label for="budget">月の投資上限（円）</label><input id="budget" inputmode="numeric" value="${db.budget||''}"><button class="primary" id="budgetBtn">上限を保存</button>
+<h2>バックアップ</h2><p class="s">コピーした文字をメモアプリなどに保存してください。下の欄に貼り付けると復元できます。</p><button class="primary" id="copyBtn">バックアップをコピー</button>
+<label for="io">バックアップの文字</label><textarea id="io" rows="4"></textarea><button class="primary" id="restoreBtn">${armed==='restore'?'今の記録を上書きして復元する':'復元する'}</button>
+<div class="card" style="margin-top:16px"><div><b>お試し版（30回まで記録可能）</b></div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} / ${LIMIT}件（残り${Math.max(0,LIMIT-db.rec.length)}件）</div><div class="s" style="margin-top:4px">アプリ作成日：2026年12月11日</div></div>`}};
+const tabs={home:'ホーム',list:'カレンダー',add:'＋ 入力',stats:'分析',set:'設定'};
+function render(){
+$('app').innerHTML=`<div class="head"><h1>PACHI TRACKER</h1><span class="badge">お試し版（${db.rec.length}/${LIMIT}件）</span></div><div class="s" style="margin:0 0 10px">アプリ作成日：2026年12月11日</div>${msg?`<div class="note" role="status">${esc(msg)}</div>`:''}${views[tab]()}`;
+$('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${v}</button>`).join('');
+preview()}
+function preview(){if($('pv'))$('pv').innerHTML=pl((+form.out||0)-(+form.in||0))}
+const num=s=>String(s).normalize('NFKC').replace(/[^\d.]/g,'');
+document.addEventListener('input',e=>{const id=e.target.id;if(tab==='add'&&id in form){form[id]=['in','out','hours'].includes(id)?num(e.target.value):e.target.value;preview()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.tab){tab=d.tab;edit=null;msg='';armed='';if(tab==='add')form=blank();if(tab==='list'){day=ymd(new Date());month=day.slice(0,7);all=false}render();scrollTo(0,0)}
+else if(d.day){day=d.day;armed='';render()}
+else if(d.move){const [y,m]=month.split('-').map(Number);month=ymd(new Date(y,m-1+ +d.move,1)).slice(0,7);day=sorted().find(r=>r.date.startsWith(month))?.date||month+'-01';armed='';render()}
+else if(b.id==='dayAdd'){form={...blank(),date:day};tab='add';msg='';render();scrollTo(0,0)}
+else if(b.id==='allBtn'){all=!all;render()}
+else if(d.pick){form[d.pick]=d.v;render()}
+else if(d.add){form[d.add]=+d.v?String((+form[d.add]||0)+ +d.v):'';$(d.add).value=form[d.add];preview()}
+else if(d.edit){edit=d.edit;form={...db.rec.find(r=>r.id===edit)};tab='add';msg='';render();scrollTo(0,0)}
+else if(d.del){if(armed===d.del){db.rec=db.rec.filter(r=>r.id!==d.del);armed='';save()}else armed=d.del;render()}
+else if(b.id==='saveBtn'){
+ if(!form.date||!form.name.trim()){msg='遊技日と機種名を入力してください。';render();scrollTo(0,0);return}
+ if(!edit&&db.rec.length>=LIMIT){msg=`お試し版の登録は${LIMIT}件までです。`;render();scrollTo(0,0);return}
+ const r={...form,id:edit||Date.now().toString(36),name:form.name.trim(),in:+form.in||0,out:+form.out||0,hours:+form.hours||0};
+ if(edit)db.rec=db.rec.map(x=>x.id===edit?r:x);else db.rec.push(r);
+ msg=save()?'保存しました。':'このブラウザでは保存できません。通常モードで開き直してください。';edit=null;tab='home';render();scrollTo(0,0)}
+else if(b.id==='budgetBtn'){db.budget=+num($('budget').value)||0;msg=save()?'上限を保存しました。':'保存できませんでした。';render()}
+else if(b.id==='copyBtn'){const t=JSON.stringify(db);$('io').value=t;try{await navigator.clipboard.writeText(t);b.textContent='コピーしました'}catch(x){$('io').select();b.textContent='下の文字を長押しでコピーしてください'}}
+else if(b.id==='restoreBtn'){const t=$('io').value;let j;
+ try{j=JSON.parse(t);if(!Array.isArray(j.rec)||!j.rec.every(r=>r&&typeof r.date==='string'&&typeof r.name==='string'))throw 0}catch(x){msg='読み込めません。コピーした文字を全部貼り付けてください。';armed='';render();$('io').value=t;return}
+ if(armed!=='restore'){armed='restore';render();$('io').value=t;return}
+ db={budget:+j.budget||0,rec:j.rec.slice(0,LIMIT).map((r,i)=>({...r,id:'r'+i+Date.now().toString(36),in:+r.in||0,out:+r.out||0,hours:+r.hours||0}))};armed='';msg=save()?(j.rec.length>LIMIT?`上限${LIMIT}件まで復元しました。`:'復元しました。'):'保存できませんでした。';render()}
+});
+form=blank();render();
+</script>
+</body>
+</html>
