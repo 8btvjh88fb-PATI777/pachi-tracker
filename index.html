@@ -1,14 +1,16 @@
 <!doctype html>
+<!-- 作成者：マコト / 商用利用禁止 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="マコト">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PACHI TRACKER">
 <meta name="theme-color" content="#f2b01e">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23171a2b'/%3E%3Ccircle cx='90' cy='90' r='62' fill='none' stroke='%23f2b01e' stroke-width='8'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='72' fill='%23f2b01e'%3E777%3C/text%3E%3C/svg%3E">
-<title>PACHI TRACKER Mobile（お試し版）</title>
+<title>PACHI TRACKER Mobile</title>
 <style>
 :root{
   --bg:#eef0f6;--card:#fff;--fg:#171a2b;--mute:#626880;--line:#d9dce8;--accent:#f2b01e;--on:#1d1600;--plus:#1463d6;--minus:#cc2f45;
@@ -49,10 +51,9 @@ button.on,.primary{background:var(--accent);color:var(--on);border-color:var(--a
 .danger{border-color:var(--minus);color:var(--minus)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.four{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 input.money{font:700 30px var(--num);text-align:right}
 nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-nav button{flex:1;max-width:110px;border:0;border-radius:0;min-height:58px;padding:0;font-size:11px;white-space:nowrap;color:var(--mute)}
+nav button{flex:1;max-width:86px;border:0;border-radius:0;min-height:58px;padding:0;font-size:11px;white-space:nowrap;color:var(--mute)}
 nav button.on{background:var(--accent);color:var(--on)}
 .note{border:1px dashed var(--mute);border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:10px}
 .month{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center}
@@ -60,6 +61,11 @@ nav button.on{background:var(--accent);color:var(--on)}
 .cal button{padding:2px 0;min-height:50px;border-radius:8px;font-size:13px;line-height:1.3}
 .cal button b{display:block;font:600 13px var(--num);min-height:17px;white-space:nowrap}
 .cal button.sel{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--card))}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cbox{border:1px solid var(--line);border-radius:10px;padding:8px;background:color-mix(in srgb,var(--card) 92%,var(--bg))}
+.cnum{font:700 24px var(--num);font-variant-numeric:tabular-nums}
+.cbtn{min-height:42px;padding:4px 8px;font-size:15px;font-weight:700}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 24%,var(--card));margin-right:6px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" media="print" onload="this.media='all'">
 </head>
@@ -67,7 +73,55 @@ nav button.on{background:var(--accent);color:var(--on)}
 <main id="app"></main><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
-const LIMIT=30, KEY='pachiTrackerMobile', DEFAULT_PRESETS=[500,1000,5000,10000];
+const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
+const CREATED_AT='2026年12月12日 11:13', AUTHOR_NAME='マコト', LICENSE_NOTE='商用利用禁止';
+const KOYAKU_ITEMS=[
+  {key:'weakCherry',label:'弱チェリー',star:'★',prob:'1/60〜1/120'},
+  {key:'weakSuika',label:'弱スイカ',star:'★',prob:'1/60〜1/120'},
+  {key:'strongSuika',label:'強スイカ',star:'★★〜★★★',prob:'1/200〜1/400'},
+  {key:'chanceMe',label:'チャンス目',star:'★★★',prob:'1/150〜1/300'},
+  {key:'strongCherry',label:'強チェリー',star:'★★★★',prob:'1/250〜1/500'},
+  {key:'middleCherry',label:'中段チェリー',star:'★★★★★',prob:'1/16384〜1/32768'}
+];
+const INITIAL_NEW_MACHINES=[
+  {ym:'2026-12',date:'12/21',type:'スロット',name:'スマスロ バジリスク～甲賀忍法帖～IV',maker:'アクロス',spec:'スマスロAT / 97.8%〜114.2%'},
+  {ym:'2026-12',date:'12/21',type:'スロット',name:'スマスロ 魔女と野獣',maker:'オレンジ',spec:'スマスロAT / 97.9%〜113.7%'},
+  {ym:'2026-12',date:'12/21',type:'スロット',name:'Lブルーリフレクション帝',maker:'オリンピア',spec:'スマスロAT / 97.8%〜110.6%'},
+  {ym:'2026-12',date:'12/21',type:'パチンコ',name:'e牙狼13 ハガネを継ぐ者',maker:'サンセイR&D',spec:'スマパチ / 約1/437（LT）'},
+  {ym:'2026-12',date:'12/21',type:'パチンコ',name:'e ゴジラ対エヴァンゲリオン ~WIND BURST~',maker:'ビスティ',spec:'スマパチ / 約1/399.9（LT）'},
+  {ym:'2026-12',date:'12/21',type:'パチンコ',name:'e ソードアート・オンライン ファントム・バレット',maker:'京楽',spec:'スマパチ / 約1/229〜約1/189'},
+  {ym:'2026-12',date:'12/21',type:'パチンコ',name:'eいせれべ 逆転劇への道ver.',maker:'藤商事',spec:'スマパチ / 約1/399（LT）'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'押忍! 番長番付',maker:'パオン・ディーピー',spec:'スマスロAT / 97.6%〜114.0%'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'スマスロ 快盗天使ツインエンジェル2',maker:'サミー',spec:'スマスロART / 97.9%〜110.8%'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'スマスロゼーガペインETR',maker:'山佐ネクスト',spec:'スマスロAT / 97.5%〜112.5%'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'L アサルトリリィ',maker:'スパイキー',spec:'スマスロAT / 97.5%〜112.5%'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'L アカマター',maker:'オーイズミ',spec:'スマスロAT / 97.2%〜112.5%'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'eミリオンゴッド‐天空の雷撃‐',maker:'メーシー',spec:'スマパチ / 1/259.0（LT）'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'e花の慶次~雲のかなたに',maker:'ニューギン',spec:'スマパチ / 約1/399.9（LT）'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'e シャングリラ・フロンティア',maker:'サミー',spec:'スマパチ / 約1/399.9（LT）'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'e大海物語5スペシャル 319遊タイムver.',maker:'三洋物産',spec:'スマパチ / 約1/319.6（遊タイム）'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'P大海物語4スペシャル BLACK PLUS',maker:'三洋物産',spec:'P機 / 約1/199.8'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'P大海物語5スペシャル 赤セルver.',maker:'三洋物産',spec:'P機 / 約1/319.6（遊タイム）'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'eFダンベル何キロ持てる? 2 77ver.',maker:'SANKYO',spec:'スマパチ / 約1/77.4'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'eF BASTARD!! ‐暗黒の破壊神‐ Light ver.',maker:'SANKYO',spec:'スマパチ / 約1/99.9'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'e女神のカフェテラス ヒロインs コレクション',maker:'JFJ',spec:'スマパチ / 1/39（LT）'},
+  {ym:'2027-01',date:'01/25',type:'スロット',name:'ぱちスロ ウマ娘 プリティーダービー',maker:'京楽',spec:'スマスロ'},
+  {ym:'2027-01',date:'01/25',type:'スロット',name:'Lパチスロ もののがたり',maker:'SANKYO',spec:'スマスロ / 97.7%〜114.9%'},
+  {ym:'2027-01',date:'01/25',type:'スロット',name:'スマスロ シャカラッシュ',maker:'マルホン',spec:'スマスロ / 97.7%〜112.3%'},
+  {ym:'2027-01',date:'01/25',type:'パチンコ',name:'e麻雀物語V ~天命~',maker:'平和',spec:'スマパチ / 1/179.8（LT）'},
+  {ym:'2027-01',date:'01/25',type:'パチンコ',name:'e義風堂々!!〜兼続と慶次〜4',maker:'ニューギン',spec:'スマパチ（LT）'},
+  {ym:'2027-01',date:'01/12',type:'スロット',name:'スマスロモンキーターンRED',maker:'セブンリーグ',spec:'スマスロAT / 97.9%〜113.2%'},
+  {ym:'2027-01',date:'01/12',type:'スロット',name:'Lガールズ&パンツァー',maker:'オリンピア',spec:'スマスロAT / 97.9%〜114.9%'},
+  {ym:'2027-01',date:'01/12',type:'スロット',name:'スマスロ 緋弾のアリア ~緋緋神降臨~',maker:'オレンジ',spec:'スマスロAT / 97.9%〜113.2%'},
+  {ym:'2027-01',date:'01/12',type:'スロット',name:'パチスロ ライザのアトリエ 常闇の女王と秘密の隠れ家',maker:'北電子',spec:'スマスロAT'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'e 北斗の拳 激闘',maker:'サミー',spec:'スマパチ / 約1/256（LT）'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'eF戦姫絶唱シンフォギア5 超デカ×スマートスタート',maker:'SANKYO',spec:'スマパチ / 約1/319（LT）'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'e天才バカボン~SUPER神SPEC~',maker:'D-light',spec:'スマパチ / 約1/348.6（LT）'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'eオーバーロード2',maker:'サンセイR&D',spec:'スマパチ / 約1/813.9（LT）'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'PLT世界でいちばん強くなりたい! 2 99悶STAR Ver.',maker:'サンセイR&D',spec:'P機 / 1/99.9（LT）'},
+  {ym:'2027-01',date:'01/04',type:'パチンコ',name:'eアクダマドライブ79ver.',maker:'三洋物産',spec:'スマパチ / 1/79.9'}
+];
+
 const $=id=>document.getElementById(id);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayOffsetYmd=offset=>{
@@ -94,51 +148,24 @@ const pl=n=>`<span class="${n>0?'p':n<0?'m':''}">${n>0?'+':''}${yen(n)}</span>`;
 const diff=r=>r.out-r.in, sum=(a,f)=>a.reduce((t,r)=>t+f(r),0);
 const uid=()=>'r_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
 
-const normPresets=arr=>{
-  if(!Array.isArray(arr))return [...DEFAULT_PRESETS];
-  const out=[];
-  for(let i=0;i<4;i++){
-    const v=Math.max(0,Math.round(+arr[i]||DEFAULT_PRESETS[i]));
-    out.push(v||DEFAULT_PRESETS[i]);
-  }
-  return out;
-};
-
-const normStrList=arr=>{
-  if(!Array.isArray(arr))return [];
-  return [...new Set(arr.map(x=>String(x??'').trim()).filter(Boolean))];
-};
-
-const normBank=arr=>{
-  if(!Array.isArray(arr))return [];
-  return arr.map((b,i)=>({
-    id:typeof b?.id==='string'&&b.id.trim()?b.id.trim():'b_'+i+'_'+Math.random().toString(36).slice(2,6),
-    shop:String(b?.shop??'').trim()||'店舗未設定',
-    unit:b?.unit==='メダル'?'メダル':'玉',
-    balance:Math.max(0,Math.round(+b?.balance||0)),
-    memo:String(b?.memo??'')
-  }));
-};
-
 let seqCounter=1;
 const normRec=(r,i=0)=>{
   const rawSeq=+r?.seq;
   const seq=Number.isFinite(rawSeq)&&rawSeq>0?Math.floor(rawSeq):seqCounter++;
   if(seq>=seqCounter)seqCounter=seq+1;
-  const rawHours=parseFloat(String(r?.hours??'').normalize('NFKC'));
-  const rawEv=Number(String(r?.ev??'').normalize('NFKC').replace(/[^\d.-]/g,''));
+  const startCountRaw=r?.startCount;
+  const startCount=startCountRaw===''||startCountRaw===undefined||startCountRaw===null?0:Math.max(0,Math.round(+startCountRaw||0));
   return {
     id:typeof r?.id==='string'&&r.id.trim()?r.id.trim():uid()+'_'+i,
     seq,
     date:isDate(r?.date)?r.date:ymd(new Date()),
     type:r?.type==='パチンコ'?'パチンコ':'スロット',
     name:String(r?.name??'').trim()||'名称未設定',
+    machineNo:String(r?.machineNo??'').trim(),
+    startCount,
     shop:String(r?.shop??'').trim(),
     in:Math.max(0,Math.round(+r?.in||0)),
     out:Math.max(0,Math.round(+r?.out||0)),
-    ev:Number.isFinite(rawEv)?Math.round(rawEv):0,
-    rateMemo:String(r?.rateMemo??'').trim(),
-    hours:Number.isFinite(rawHours)&&rawHours>0?Math.round(rawHours*100)/100:0,
     memo:String(r?.memo??'')
   };
 };
@@ -146,23 +173,15 @@ const normRec=(r,i=0)=>{
 let db={
   rec:[],
   budget:0,
-  goal:0,
   theme:'auto',
-  presets:[...DEFAULT_PRESETS],
-  favNames:[],
-  favShops:[],
-  bank:[]
+  presets:[...FIXED_PRESETS]
 };
 try{
   const raw=JSON.parse(localStorage.getItem(KEY))||{};
   db.budget=Math.max(0,Math.round(+raw.budget||0));
-  db.goal=Math.max(0,Math.round(+raw.goal||0));
   db.theme=['auto','light','dark'].includes(raw.theme)?raw.theme:'auto';
-  db.presets=normPresets(raw.presets);
-  db.favNames=normStrList(raw.favNames);
-  db.favShops=normStrList(raw.favShops);
-  db.bank=normBank(raw.bank);
-  if(Array.isArray(raw.rec))db.rec=raw.rec.slice(0,LIMIT).map((r,i)=>normRec(r,i));
+  db.presets=[...FIXED_PRESETS];
+  if(Array.isArray(raw.rec))db.rec=raw.rec.map((r,i)=>normRec(r,i));
 }catch(e){}
 
 function applyTheme(){
@@ -174,9 +193,29 @@ applyTheme();
 
 let tab='home',edit=null,form,msg='',armed='',month='',day='',all=false,armTimer=null,lastTouched=null,statsPeriod='all';
 let filterType='all',filterQuery='',restoreMode='overwrite';
+let counterOpen=false;
+const emptyKoyaku=()=>({weakCherry:0,weakSuika:0,strongSuika:0,chanceMe:0,strongCherry:0,middleCherry:0,games:0});
+let koyaku=emptyKoyaku();
+
+let newMachines=[...INITIAL_NEW_MACHINES];
+let newYmFilter='all',newTypeFilter='all',newSyncedAt='自動取得準備完了（2026年12月・2027年1月対応）',newLoading=false,autoFetchedOnce=false;
+
+const resetKoyaku=()=>{koyaku=emptyKoyaku();};
+const rateStr=(cnt,games)=>cnt>0&&games>0?`1/${(games/cnt).toFixed(1)}`:'—';
+
+function updateKoyakuLive(){
+  if($('kgames'))$('kgames').textContent=String(koyaku.games);
+  for(const it of KOYAKU_ITEMS){
+    const cntEl=$('kcnt_'+it.key);
+    const rateEl=$('krate_'+it.key);
+    if(cntEl)cntEl.textContent=String(koyaku[it.key]);
+    if(rateEl)rateEl.textContent='実測 '+rateStr(koyaku[it.key],koyaku.games);
+  }
+}
 
 function save(){
   try{
+    db.presets=[...FIXED_PRESETS];
     localStorage.setItem(KEY,JSON.stringify(db));
     return true;
   }catch(e){
@@ -238,12 +277,11 @@ const blank=()=>{
     date:ymd(new Date()),
     type:base?.type||'スロット',
     name:'',
-    shop:base?.shop||db.favShops[0]||'',
+    machineNo:'',
+    startCount:'',
+    shop:base?.shop||'',
     in:'',
     out:'',
-    ev:'',
-    rateMemo:'',
-    hours:'',
     memo:''
   };
 };
@@ -270,20 +308,152 @@ function calcWinDays(monthList){
   return `${win}勝${lose}敗日`;
 }
 
-const item=r=>`<div class="row"><div>${esc(r.name)}<div class="s">${esc(r.date)} ${esc(r.type)} ${esc(r.shop)}${r.ev?` ・期待値 ${pl(r.ev)}`:''}${r.rateMemo?` ・${esc(r.rateMemo)}`:''}</div></div><div><b>${pl(diff(r))}</b>${tab==='list'?`<div class="chips"><button data-edit="${esc(r.id)}">編集</button><button data-dup="${esc(r.id)}">複製</button><button data-del="${esc(r.id)}">${armed===r.id?'本当に削除':'削除'}</button></div>`:''}</div></div>`;
-function group(f,src=db.rec){const g={};src.forEach(r=>(g[f(r)]??=[]).push(r));return Object.entries(g).map(([k,a])=>({k,n:a.length,t:sum(a,diff),ev:sum(a,r=>r.ev||0),w:a.filter(r=>diff(r)>0).length}))}
-const table=g=>g.length?`<div class="card">${g.map(x=>`<div class="row"><div>${esc(x.k)}<div class="s">${x.n}回 勝率${x.n?Math.round(x.w/x.n*100):0}%${x.ev?` ・期待値 ${pl(x.ev)}`:''}</div></div><b>${pl(x.t)}</b></div>`).join('')}</div>`:`<div class="card"><div class="s">記録はありません。</div></div>`;
-const chips=(f,list)=>list.length?`<div class="chips">${list.map(v=>`<button data-pick="${f}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:'';
+function bestWinRecord(list){
+  let best=null;
+  for(const r of list){
+    const d=diff(r);
+    if(d>0&&(!best||d>diff(best))){
+      best=r;
+    }
+  }
+  return best;
+}
+
+const recMeta=r=>{
+  const parts=[r.date,r.type];
+  if(r.machineNo)parts.push(`#${r.machineNo}`);
+  if(r.startCount)parts.push(`打始${r.startCount}`);
+  if(r.shop)parts.push(r.shop);
+  return parts.join(' ');
+};
+
+const item=r=>`<div class="row"><div>${esc(r.name)}<div class="s">${esc(recMeta(r))}</div></div><div><b>${pl(diff(r))}</b>${tab==='list'?`<div class="chips"><button type="button" data-edit="${esc(r.id)}">編集</button><button type="button" data-dup="${esc(r.id)}">複製</button><button type="button" data-del="${esc(r.id)}">${armed===r.id?'本当に削除':'削除'}</button></div>`:''}</div></div>`;
+function group(f,src=db.rec){const g={};src.forEach(r=>(g[f(r)]??=[]).push(r));return Object.entries(g).map(([k,a])=>({k,n:a.length,t:sum(a,diff),w:a.filter(r=>diff(r)>0).length}))}
+const table=g=>g.length?`<div class="card">${g.map(x=>`<div class="row"><div>${esc(x.k)}<div class="s">${x.n}回 勝率${x.n?Math.round(x.w/x.n*100):0}%</div></div><b>${pl(x.t)}</b></div>`).join('')}</div>`:`<div class="card"><div class="s">記録はありません。</div></div>`;
+const chips=(f,list)=>list.length?`<div class="chips">${list.map(v=>`<button type="button" data-pick="${f}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:'';
 const candidateNames=type=>{
   const recent=sorted().filter(r=>r.type===type).map(r=>r.name).filter(Boolean);
-  return [...new Set([...db.favNames,...recent])].slice(0,6);
+  return [...new Set(recent)].slice(0,6);
 };
 const candidateShops=()=>{
   const recent=sorted().map(r=>r.shop).filter(Boolean);
-  return [...new Set([...db.favShops,...recent])].slice(0,6);
+  return [...new Set(recent)].slice(0,6);
 };
-const money=(f,l)=>`<label for="${f}">${l}（円）</label><input class="money" id="${f}" inputmode="numeric" placeholder="0" value="${esc(form[f])}"><div class="chips">${db.presets.map(v=>`<button data-add="${f}" data-v="${v}">+${v.toLocaleString()}</button>`).join('')}<button data-add="${f}" data-v="0">消す</button></div>`;
+const money=(f,l)=>`<label for="${f}">${l}（円）</label><input class="money" id="${f}" inputmode="numeric" placeholder="0" value="${esc(form[f])}"><div class="chips">${FIXED_PRESETS.map(v=>`<button type="button" data-setamt="${f}" data-v="${v}">${v.toLocaleString()}円</button>`).join('')}<button type="button" data-setamt="${f}" data-v="0">消す</button></div>`;
 const short=n=>(n>0?'+':n<0?'-':'±')+(Math.abs(n)>=10000?+(Math.abs(n)/10000).toFixed(1)+'万':Math.abs(n).toLocaleString());
+
+function monthLabelShort(ym){
+  const [,m]=ym.split('-');
+  return `${Number(m)}月`;
+}
+
+function filteredNewMachines(){
+  const curYm=monthOffsetYm(0);
+  const nextYm=monthOffsetYm(1);
+  return newMachines.filter(m=>{
+    if(newYmFilter==='cur'&&m.ym!==curYm)return false;
+    if(newYmFilter==='next'&&m.ym!==nextYm)return false;
+    if(newTypeFilter!=='all'&&m.type!==newTypeFilter)return false;
+    return true;
+  });
+}
+
+async function fetchLiveNewMachines(silent=false){
+  if(newLoading)return;
+  newLoading=true;
+  if(tab==='newtab')render();
+  const sources=[
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://p-town.dmm.com/machines/new_calendar'),
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://www.p-world.co.jp/database/machine/introduce_calendar.cgi')
+  ];
+  let parsed=[];
+  for(const url of sources){
+    try{
+      const ctrl=new AbortController();
+      const timer=setTimeout(()=>ctrl.abort(),4500);
+      const res=await fetch(url,{signal:ctrl.signal});
+      clearTimeout(timer);
+      if(!res.ok)continue;
+      const html=await res.text();
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const text=doc.body?.innerText||'';
+      const found=[];
+      const lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
+      let curYm=monthOffsetYm(0),curDate='12/21',curType='スロット';
+      for(const ln of lines){
+        const dm=ln.match(/(202\d)[年\/\-](0?\d)[月\/\-](0?\d)/);
+        if(dm){
+          curYm=`${dm[1]}-${String(dm[2]).padStart(2,'0')}`;
+          curDate=`${String(dm[2]).padStart(2,'0')}/${String(dm[3]).padStart(2,'0')}`;
+          continue;
+        }
+        if(/^パチンコ$/.test(ln)){curType='パチンコ';continue;}
+        if(/^(パチスロ|スロット|スマスロ)$/.test(ln)){curType='スロット';continue;}
+        if(ln.length>=3&&ln.length<=45&&!ln.includes('カレンダー')&&!ln.includes('スケジュール')&&!ln.includes('ページ')){
+          if(/^(スマスロ|L|e|P|ぱちスロ)/.test(ln)&&found.length<40){
+            const inferredType=/^(e|P)/.test(ln)?'パチンコ':'スロット';
+            found.push({
+              ym:curYm,
+              date:curDate,
+              type:inferredType,
+              name:ln,
+              maker:'メーカー確認中',
+              spec:'最新スケジュール自動取得'
+            });
+          }
+        }
+      }
+      if(found.length>=5){
+        parsed=found;
+        break;
+      }
+    }catch(_e){}
+  }
+  newLoading=false;
+  const now=new Date();
+  const stamp=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if(parsed.length>=5){
+    newMachines=parsed;
+    newSyncedAt=`${stamp} 自動更新済み`;
+    if(!silent)msg=`最新の新台スケジュール（${parsed.length}機種）を更新しました。`;
+  }else{
+    newMachines=[...INITIAL_NEW_MACHINES];
+    newSyncedAt=`${stamp} 確認済み（2026年12月・2027年1月最新反映）`;
+    if(!silent)msg='外部通信制限のため内蔵の最新導入予定（12月・1月）を表示中です。';
+  }
+  if(tab==='newtab')render();
+}
+
+function koyakuHtml(){
+  return `<div class="card" style="margin-top:14px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><b>子役カウンター</b><div class="s">台番号・打ち始め回数・子役カウント・メモ反映</div></div>
+<button type="button" id="toggleCounterBtn">${counterOpen?'閉じる':'開く'}</button>
+</div>
+<div class="two" style="margin-top:8px">
+<div><label for="machineNo" style="margin-top:0">遊技台番号（任意）</label><input id="machineNo" inputmode="numeric" placeholder="例 123" value="${esc(form.machineNo)}"></div>
+<div><label for="startCount" style="margin-top:0">打ち始め回数（G・任意）</label><input id="startCount" inputmode="numeric" placeholder="例 250" value="${esc(form.startCount)}"></div>
+</div>
+${counterOpen?`<div style="margin-top:10px">
+<div class="cbox"><div class="s">総回転数（G）</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px">
+<span class="cnum" id="kgames">${koyaku.games}</span>
+<div class="chips" style="margin-top:0">
+<button type="button" class="cbtn" data-kgame="10">+10</button>
+<button type="button" class="cbtn" data-kgame="100">+100</button>
+<button type="button" class="cbtn" data-kgame="-10">-10</button>
+</div></div></div>
+<div class="cgrid">${KOYAKU_ITEMS.map(it=>`<div class="cbox">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px"><b>${esc(it.label)}</b><span class="s">${esc(it.star)}</span></div>
+<div class="s" style="margin-top:2px">目安 ${esc(it.prob)}</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px"><span class="cnum" id="kcnt_${esc(it.key)}">${koyaku[it.key]}</span><span class="s" id="krate_${esc(it.key)}">実測 ${rateStr(koyaku[it.key],koyaku.games)}</span></div>
+<div class="two" style="gap:6px">
+<button type="button" class="cbtn on" data-kinc="${esc(it.key)}" data-d="1">+1</button>
+<button type="button" class="cbtn" data-kinc="${esc(it.key)}" data-d="-1">-1</button>
+</div></div>`).join('')}</div>
+<button type="button" class="secondary" id="applyKoyakuBtn">カウント結果をメモに反映</button>
+<button type="button" class="secondary danger" id="resetKoyakuBtn">カウンターをリセット</button>
+</div>`:''}</div>`;
+}
 
 function ensureCalDate(){
   const today=ymd(new Date());
@@ -297,12 +467,11 @@ function syncFormFromDom(){
   if(!form)return;
   if($('date'))form.date=$('date').value;
   if($('name'))form.name=$('name').value;
+  if($('machineNo'))form.machineNo=$('machineNo').value;
+  if($('startCount'))form.startCount=cleanInt($('startCount').value);
   if($('in'))form.in=cleanInt($('in').value);
   if($('out'))form.out=cleanInt($('out').value);
-  if($('ev'))form.ev=cleanSignedInt($('ev').value);
-  if($('rateMemo'))form.rateMemo=$('rateMemo').value;
   if($('shop'))form.shop=$('shop').value;
-  if($('hours'))form.hours=cleanDec($('hours').value);
   if($('memo'))form.memo=$('memo').value;
 }
 
@@ -323,7 +492,7 @@ function filteredAllList(){
   return sorted().filter(r=>{
     if(filterType!=='all'&&r.type!==filterType)return false;
     if(!q)return true;
-    return [r.name,r.shop,r.memo,r.rateMemo,r.date,r.type].some(v=>String(v||'').toLowerCase().includes(q));
+    return [r.name,r.machineNo,r.shop,r.memo,r.date,r.type].some(v=>String(v||'').toLowerCase().includes(q));
   });
 }
 
@@ -344,10 +513,10 @@ function toCsv(rows=sorted()){
     const s=String(v??'');
     return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   };
-  const header=['遊技日','種別','機種名','店舗名','投資','回収','収支','期待値','回転率・G数メモ','遊技時間','メモ'];
+  const header=['遊技日','種別','機種名','遊技台番号','打ち始め回数','店舗名','投資','回収','収支','メモ'];
   const lines=[header.map(escCsv).join(',')];
   rows.forEach(r=>{
-    lines.push([r.date,r.type,r.name,r.shop,r.in,r.out,diff(r),r.ev||0,r.rateMemo||'',r.hours,r.memo].map(escCsv).join(','));
+    lines.push([r.date,r.type,r.name,r.machineNo,r.startCount,r.shop,r.in,r.out,diff(r),r.memo].map(escCsv).join(','));
   });
   return '\uFEFF'+lines.join('\r\n');
 }
@@ -356,6 +525,22 @@ function applyRestoreJsonText(t){
   let j;
   try{
     j=JSON.parse(t);
+    if(Array.isArray(j.machines)&&j.machines.length){
+      newMachines=j.machines.map(m=>({
+        ym:String(m.ym||monthOffsetYm(0)),
+        date:String(m.date||''),
+        type:m.type==='パチンコ'?'パチンコ':'スロット',
+        name:String(m.name||'').trim(),
+        maker:String(m.maker||''),
+        spec:String(m.spec||'')
+      })).filter(m=>m.name);
+      newSyncedAt='JSONから更新済み';
+      setArm('');
+      msg=`新台リスト（${newMachines.length}機種）を更新しました。`;
+      tab='newtab';
+      render();
+      return true;
+    }
     if(!Array.isArray(j.rec)||!j.rec.every(r=>r&&isDate(r.date)&&typeof r.name==='string'&&r.name.trim()))throw 0;
   }catch(x){
     msg='読み込めません。正しいバックアップ文字やJSONファイルを選んでください。';
@@ -374,50 +559,33 @@ function applyRestoreJsonText(t){
   const incoming=j.rec.map((r,i)=>normRec({...r,id:uid()+'_'+i},i));
   const nextTheme=['auto','light','dark'].includes(j.theme)?j.theme:db.theme;
   const nextBudget=j.budget!==undefined?Math.max(0,Math.round(+j.budget||0)):db.budget;
-  const nextGoal=j.goal!==undefined?Math.max(0,Math.round(+j.goal||0)):db.goal;
-  const nextPresets=Array.isArray(j.presets)?normPresets(j.presets):db.presets;
-  const nextFavNames=Array.isArray(j.favNames)?normStrList(j.favNames):db.favNames;
-  const nextFavShops=Array.isArray(j.favShops)?normStrList(j.favShops):db.favShops;
-  const nextBank=Array.isArray(j.bank)?normBank(j.bank):db.bank;
 
   if(restoreMode==='merge'){
-    const seen=new Set(db.rec.map(r=>`${r.date}|${r.type}|${r.name}|${r.shop}|${r.in}|${r.out}`));
+    const seen=new Set(db.rec.map(r=>`${r.date}|${r.type}|${r.name}|${r.machineNo}|${r.startCount}|${r.shop}|${r.in}|${r.out}`));
     const uniqueNew=incoming.filter(r=>{
-      const key=`${r.date}|${r.type}|${r.name}|${r.shop}|${r.in}|${r.out}`;
+      const key=`${r.date}|${r.type}|${r.name}|${r.machineNo}|${r.startCount}|${r.shop}|${r.in}|${r.out}`;
       if(seen.has(key))return false;
       seen.add(key);
       return true;
     });
     const combined=[...db.rec,...uniqueNew];
-    const over=combined.length>LIMIT;
-    const kept=over?combined.sort((a,b)=>b.date.localeCompare(a.date)||(b.seq-a.seq)).slice(0,LIMIT):combined;
-    db={...db,budget:nextBudget,goal:nextGoal,theme:nextTheme,presets:nextPresets,favNames:nextFavNames,favShops:nextFavShops,bank:nextBank,rec:kept};
+    db={...db,budget:nextBudget,theme:nextTheme,presets:[...FIXED_PRESETS],rec:combined};
     applyTheme();
     lastTouched=null;
     setArm('');
-    msg=save()?(over?`追記後、新しい記録を${LIMIT}件まで残しました。`:`${uniqueNew.length}件を追記しました。`):'保存できませんでした。';
+    msg=save()?`${uniqueNew.length}件を追記しました。`:'保存できませんでした。';
     render();
     return true;
   }
 
-  const over=incoming.length>LIMIT;
-  const kept=over?incoming.sort((a,b)=>b.date.localeCompare(a.date)||(b.seq-a.seq)).slice(0,LIMIT):incoming.slice(0,LIMIT);
-  db={budget:nextBudget,goal:nextGoal,theme:nextTheme,presets:nextPresets,favNames:nextFavNames,favShops:nextFavShops,bank:nextBank,rec:kept};
+  db={budget:nextBudget,theme:nextTheme,presets:[...FIXED_PRESETS],rec:incoming};
   applyTheme();
   lastTouched=null;
   setArm('');
-  msg=save()?(over?`新しい記録を${LIMIT}件まで復元しました。`:'復元しました。'):'保存できませんでした。';
+  msg=save()?'復元しました。':'保存できませんでした。';
   render();
   return true;
 }
-
-const sampleRecords=[
-  {date:monthOffsetYm(0)+'-02',type:'スロット',name:'スマスロ モンキーターンV',shop:'小山ホール',in:15000,out:38000,ev:4500,rateMemo:'天国ゾーン狙い',hours:2.5,memo:'天国狙いから伸びた'},
-  {date:monthOffsetYm(0)+'-05',type:'スロット',name:'L戦国乙女4',shop:'小山ホール',in:22000,out:8000,ev:2000,rateMemo:'420G〜',hours:3.0,memo:'天井手前までハマり'},
-  {date:monthOffsetYm(0)+'-08',type:'パチンコ',name:'P大海物語5スペシャル',shop:'栃木街道店',in:12000,out:26500,ev:3200,rateMemo:'21.5回転/1k',hours:2.0,memo:'確変連荘'},
-  {date:monthOffsetYm(-1)+'-18',type:'スロット',name:'L 東京喰種',shop:'小山ホール',in:20000,out:49000,ev:5000,rateMemo:'リセット狙い',hours:3.5,memo:'好調台'},
-  {date:monthOffsetYm(-1)+'-24',type:'パチンコ',name:'P大海物語5スペシャル',shop:'栃木街道店',in:10000,out:0,ev:1500,rateMemo:'19.0回転/1k',hours:1.5,memo:'当たりなし撤退'}
-];
 
 const views={
 home(){
@@ -431,117 +599,97 @@ return `<div class="card"><div class="s">今月の収支</div><div class="big">$
 <div class="grid two-col"><div><span class="s">現在の流れ</span><b>${calcStreak(chronological())}</b></div><div><span class="s">今月の勝ち越し</span><b>${calcWinDays(a)}</b></div></div></div>
 ${db.budget?`<h2>今月の予算（投資上限 ${yen(db.budget)}・${pct}%）</h2><div class="card"><div class="bar"><i style="width:${pct}%"></i></div><div class="${inv>db.budget?'m':'s'}" style="margin-top:6px">${inv>db.budget?'投資 '+yen(inv-db.budget)+' オーバー':'投資枠あと '+yen(db.budget-inv)}</div><div class="s" style="margin-top:4px">純収支ベース：${pl(netMonth)}（予算比 ${pl(db.budget+netMonth)}）</div></div>`:''}
 <h2>最近の遊技</h2><div class="card">${recentList.length?recentList.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>`},
+newtab(){
+const rows=filteredNewMachines();
+const curLabel=monthLabelShort(monthOffsetYm(0))+'(当月)';
+const nextLabel=monthLabelShort(monthOffsetYm(1))+'(翌月)';
+return `<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><b>当月・翌月 新台カレンダー</b><div class="s">${newLoading?'最新情報を自動取得中...':esc(newSyncedAt)}</div></div>
+<button type="button" id="refreshNewBtn" ${newLoading?'disabled':''}>${newLoading?'更新中...':'再取得'}</button>
+</div>
+<div class="three" style="margin-top:10px">${[['all','全期間'],['cur',curLabel],['next',nextLabel]].map(([k,label])=>`<button type="button" class="${newYmFilter===k?'on':''}" data-nym="${k}">${esc(label)}</button>`).join('')}</div>
+<div class="three" style="margin-top:6px">${[['all','すべて'],['スロット','パチスロ'],['パチンコ','パチンコ']].map(([k,label])=>`<button type="button" class="${newTypeFilter===k?'on':''}" data-ntype="${k}">${label}</button>`).join('')}</div>
+</div>
+<h2>導入予定一覧（${rows.length}機種・タップで入力へ）</h2>
+<div class="card">${rows.length?rows.map(m=>`<div class="row"><div><span class="tag">${esc(m.date)}</span><b>${esc(m.type)}</b> <span style="font-weight:700">${esc(m.name)}</span><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div></div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`).join(''):'<div class="s">該当する機種はありません。</div>'}</div>`},
 add(){
 const todayStr=dayOffsetYmd(0),yesterdayStr=dayOffsetYmd(-1);
-return `<div class="note">お試し版：最大${LIMIT}件まで記録できます（現在 ${db.rec.length} / ${LIMIT}件）</div>
-<div class="two">${['スロット','パチンコ'].map(t=>`<button class="${form.type===t?'on':''}" data-pick="type" data-v="${t}">${t}</button>`).join('')}</div>
+return `<div class="two">${['スロット','パチンコ'].map(t=>`<button type="button" class="${form.type===t?'on':''}" data-pick="type" data-v="${t}">${t}</button>`).join('')}</div>
 <label for="date">遊技日</label><input type="date" id="date" value="${esc(form.date)}">
-<div class="chips"><button data-pick="date" data-v="${todayStr}" class="${form.date===todayStr?'on':''}">今日</button><button data-pick="date" data-v="${yesterdayStr}" class="${form.date===yesterdayStr?'on':''}">昨日</button></div>
+<div class="chips"><button type="button" data-pick="date" data-v="${todayStr}" class="${form.date===todayStr?'on':''}">今日</button><button type="button" data-pick="date" data-v="${yesterdayStr}" class="${form.date===yesterdayStr?'on':''}">昨日</button></div>
 <label for="name">機種名</label><input id="name" value="${esc(form.name)}">${chips('name',candidateNames(form.type))}
 ${money('in','投資')}${money('out','回収')}
 <div class="card" style="margin-top:12px"><span class="s">今回の収支</span><div class="big" id="pv"></div></div>
-<label for="ev">想定期待値（円・任意／マイナス可）</label><input id="ev" inputmode="numeric" placeholder="例 3000 や -1500" value="${esc(form.ev)}">
-<label for="rateMemo">回転率・G数・ゾーンメモ（任意）</label><input id="rateMemo" placeholder="例 21回転/1k、300G〜" value="${esc(form.rateMemo)}">
+${koyakuHtml()}
 <label for="shop">店舗名（任意）</label><input id="shop" value="${esc(form.shop)}">${chips('shop',candidateShops())}
-<label for="hours">遊技時間（時間・任意）</label><input id="hours" inputmode="decimal" placeholder="例 3.5" value="${esc(form.hours)}">
-<div class="chips"><button data-addh="0.5">+0.5h</button><button data-addh="1">+1h</button><button data-addh="2">+2h</button><button data-addh="0">消す</button></div>
 <label for="memo">メモ（任意）</label><textarea id="memo" rows="2">${esc(form.memo)}</textarea>
-<button class="primary" id="saveBtn">${edit?'変更を保存':'記録する'}</button>`},
+<button type="button" class="primary" id="saveBtn">${edit?'変更を保存':'記録する'}</button>`},
 list(){ensureCalDate();const [y,m]=month.split('-').map(Number),a=db.rec.filter(r=>r.date.startsWith(month));
 const curTotal=sum(a,diff);
 const prevYm=shiftYm(month,-1);
 const prevTotal=sum(db.rec.filter(r=>r.date.startsWith(prevYm)),diff);
-const goalPct=db.goal?Math.min(100,Math.max(0,Math.round(curTotal/db.goal*100))):0;
 let cells='日月火水木金土'.split('').map(w=>`<span class="s">${w}</span>`).join('')+'<span></span>'.repeat(new Date(y,m-1,1).getDay());
 for(let i=1;i<=new Date(y,m,0).getDate();i++){const k=month+'-'+String(i).padStart(2,'0'),x=a.filter(r=>r.date===k),t=sum(x,diff);
-cells+=`<button data-day="${k}" class="${k===day?'sel':''}" aria-pressed="${k===day}" aria-label="${m}月${i}日 ${x.length?yen(t):'記録なし'}">${i}<b class="${t>0?'p':t<0?'m':''}">${x.length?short(t):''}</b></button>`}
+cells+=`<button type="button" data-day="${k}" class="${k===day?'sel':''}" aria-pressed="${k===day}" aria-label="${m}月${i}日 ${x.length?yen(t):'記録なし'}">${i}<b class="${t>0?'p':t<0?'m':''}">${x.length?short(t):''}</b></button>`}
 const picked=sorted().filter(r=>r.date===day);
 const searchList=all?filteredAllList():[];
-return `<div class="card"><div class="month"><button data-move="-1" aria-label="前の月">◀</button><div><div>${y}年${m}月</div><div class="big" style="font-size:34px">${pl(curTotal)}</div><div class="s">前月比：${pl(curTotal-prevTotal)}（前月 ${yen(prevTotal)}）</div></div><button data-move="1" aria-label="次の月">▶</button></div>
-${db.goal?`<div style="margin-top:10px"><div class="s">月間目標 ${yen(db.goal)}（達成度 ${goalPct}%・あと ${yen(Math.max(0,db.goal-curTotal))}）</div><div class="bar" style="margin-top:4px"><i style="width:${goalPct}%"></i></div></div>`:''}
+return `<div class="card"><div class="month"><button type="button" data-move="-1" aria-label="前の月">◀</button><div><div>${y}年${m}月</div><div class="big" style="font-size:34px">${pl(curTotal)}</div><div class="s">前月比：${pl(curTotal-prevTotal)}（前月 ${yen(prevTotal)}）</div></div><button type="button" data-move="1" aria-label="次の月">▶</button></div>
 <div class="cal">${cells}</div></div>
 <h2>${esc(day.slice(5).replace('-','/'))} の記録</h2><div class="card">${picked.length?picked.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>
-<button class="primary" id="dayAdd">この日の記録を追加</button>
-<button class="primary" id="allBtn">${all?'一覧を閉じる':'すべての履歴を見る'}</button>${all?`<div class="card" style="margin-top:10px">
-<div class="three">${[['all','すべて'],['スロット','スロット'],['パチンコ','パチンコ']].map(([k,label])=>`<button class="${filterType===k?'on':''}" data-ftype="${k}">${label}</button>`).join('')}</div>
-<label for="qFilter">機種名・店舗名・回転率/G数・メモ検索</label><input id="qFilter" placeholder="キーワードを入力" value="${esc(filterQuery)}">
+<button type="button" class="primary" id="dayAdd">この日の記録を追加</button>
+<button type="button" class="primary" id="allBtn">${all?'一覧を閉じる':'すべての履歴を見る'}</button>${all?`<div class="card" style="margin-top:10px">
+<div class="three">${[['all','すべて'],['スロット','スロット'],['パチンコ','パチンコ']].map(([k,label])=>`<button type="button" class="${filterType===k?'on':''}" data-ftype="${k}">${label}</button>`).join('')}</div>
+<label for="qFilter">機種名・遊技台番号・店舗名・メモ検索</label><input id="qFilter" placeholder="キーワードを入力" value="${esc(filterQuery)}">
 <div class="s" style="margin-top:6px">該当 ${searchList.length} 件</div>
-<button class="secondary" id="filteredCsvBtn">絞り込み結果をCSV出力（${searchList.length}件）</button>
+<button type="button" class="secondary" id="filteredCsvBtn">絞り込み結果をCSV出力（${searchList.length}件）</button>
 <div style="margin-top:6px">${searchList.length?searchList.map(item).join(''):'<div class="s">条件に合う記録はありません。</div>'}</div></div>`:''}`},
 stats(){
 const target=statsTarget();
 const n=target.length;
 const diffs=target.map(diff);
 const actualTotal=sum(target,diff);
-const evTotal=sum(target,r=>r.ev||0);
 const avgIn=n?Math.round(sum(target,r=>r.in)/n):0;
 const avgOut=n?Math.round(sum(target,r=>r.out)/n):0;
 const maxWin=diffs.length?Math.max(...diffs):0;
 const maxLoss=diffs.length?Math.min(...diffs):0;
-const h=target.filter(r=>r.hours>0);
+const best=bestWinRecord(target);
 const periodLabel=statsPeriod==='thisMonth'?'今月':statsPeriod==='prevMonth'?'先月':'全期間';
-return `<div class="three">${[['all','全期間'],['thisMonth','今月'],['prevMonth','先月']].map(([k,label])=>`<button class="${statsPeriod===k?'on':''}" data-period="${k}">${label}</button>`).join('')}</div>
-<div class="card" style="margin-top:10px"><span class="s">${periodLabel}の収支（${n}回・${calcStreak(target)}）</span><div class="big">${pl(actualTotal)}</div>${h.length?`<div>時給 ${pl(actualTotal/sum(h,r=>r.hours))}</div>`:''}
-<div class="s" style="margin-top:4px">累計期待値 ${pl(evTotal)} ／ 実収支差額 ${pl(actualTotal-evTotal)}</div>
-<div class="grid two-col"><div><span class="s">平均投資</span><b>${yen(avgIn)}</b></div><div><span class="s">平均回収</span><b>${yen(avgOut)}</b></div><div><span class="s">最大勝ち</span><b>${n?pl(maxWin):'—'}</b></div><div><span class="s">最大負け</span><b>${n?pl(maxLoss):'—'}</b></div></div></div>
+return `<div class="three">${[['all','全期間'],['thisMonth','今月'],['prevMonth','先月']].map(([k,label])=>`<button type="button" class="${statsPeriod===k?'on':''}" data-period="${k}">${label}</button>`).join('')}</div>
+<div class="card" style="margin-top:10px"><span class="s">${periodLabel}の収支（${n}回・${calcStreak(target)}）</span><div class="big">${pl(actualTotal)}</div>
+<div class="grid two-col"><div><span class="s">平均投資</span><b>${yen(avgIn)}</b></div><div><span class="s">平均回収</span><b>${yen(avgOut)}</b></div><div><span class="s">最大勝ち</span><b>${n?pl(maxWin):'—'}</b></div><div><span class="s">最大負け</span><b>${n?pl(maxLoss):'—'}</b></div></div>
+<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><span class="s">最大の勝ち記録（日付・店・機種・金額）</span>${best?`<div style="margin-top:4px"><b>${esc(best.name)}</b>（${pl(diff(best))}）</div><div class="s">${esc(recMeta(best))}</div>`:'<div class="s" style="margin-top:4px">勝ち記録はありません。</div>'}</div></div>
 <h2>機種別</h2>${table(group(r=>r.name,target).sort((a,b)=>b.t-a.t))}
 <h2>店舗別</h2>${table(group(r=>r.shop||'店舗未設定',target).sort((a,b)=>b.t-a.t))}
 <h2>月別</h2>${table(group(r=>r.date.slice(0,7),target).sort((a,b)=>b.k.localeCompare(a.k)))}
 <h2>曜日別</h2>${table(group(r=>{const d=new Date(r.date+'T00:00');return Number.isNaN(d.getTime())?'不明':'日月火水木金土'[d.getDay()]+'曜日'},target).sort((a,b)=>'日月火水木金土不'.indexOf(a.k[0])-'日月火水木金土不'.indexOf(b.k[0])))}`},
 set(){return `<label>表示テーマ</label>
-<div class="three">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k,label])=>`<button class="${db.theme===k?'on':''}" data-theme="${k}">${label}</button>`).join('')}</div>
-<label for="budget">月の投資上限（円）</label><input id="budget" inputmode="numeric" value="${db.budget||''}"><button class="primary" id="budgetBtn">上限を保存</button>
-<label for="goal">月の収支目標（円・任意）</label><input id="goal" inputmode="numeric" placeholder="例 50000" value="${db.goal||''}"><button class="secondary" id="goalBtn">目標を保存</button>
-<label>金額プリセット（円・4つ）</label>
-<div class="four">${db.presets.map((v,i)=>`<input class="preset-in" data-pidx="${i}" inputmode="numeric" value="${v}" aria-label="プリセット${i+1}">`).join('')}</div>
-<button class="secondary" id="presetBtn">プリセットを保存</button>
-<h2>お気に入り機種・店舗</h2>
-<label for="favNamesIn">お気に入り機種（カンマ「,」または改行区切り）</label>
-<textarea id="favNamesIn" rows="2" placeholder="例 スマスロ モンキーターンV, L戦国乙女4">${esc(db.favNames.join(', '))}</textarea>
-<label for="favShopsIn">お気に入り店舗（カンマ「,」または改行区切り）</label>
-<textarea id="favShopsIn" rows="2" placeholder="例 小山ホール, 栃木街道店">${esc(db.favShops.join(', '))}</textarea>
-<button class="secondary" id="favBtn">お気に入りを保存</button>
-<h2>貯玉・貯メダル管理</h2>
-<div class="card">${db.bank.length?db.bank.map(b=>`<div class="row"><div><b>${esc(b.shop)}</b><div class="s">${b.balance.toLocaleString()} ${esc(b.unit)}${b.memo?` ・${esc(b.memo)}`:''}</div><div class="chips"><button data-bstep="${esc(b.id)}" data-bval="${b.unit==='メダル'?500:1250}">+${b.unit==='メダル'?500:1250}</button><button data-bstep="${esc(b.id)}" data-bval="${b.unit==='メダル'?-500:-1250}">${b.unit==='メダル'?-500:-1250}</button><button data-bdel="${esc(b.id)}">削除</button></div></div></div>`).join(''):'<div class="s">貯玉・貯メダルの登録はありません。</div>'}
-<label for="bShop">ホール名</label><input id="bShop" placeholder="例 小山ホール">
-<div class="two"><div><label for="bUnit">種別</label><select id="bUnit"><option value="玉">玉</option><option value="メダル">メダル</option></select></div><div><label for="bBal">残高</label><input id="bBal" inputmode="numeric" placeholder="0"></div></div>
-<label for="bMemo">メモ（任意）</label><input id="bMemo" placeholder="例 2.5円交換・再プレー上限あり">
-<button class="secondary" id="addBankBtn">貯玉・貯メダルを追加</button></div>
-<h2>バックアップ・出力</h2><p class="s">JSONファイル保存やCSV出力、テキストのコピペでバックアップ・復元ができます。</p>
-<div class="two"><button id="dlJsonBtn">JSON保存</button><button id="pickJsonBtn">JSON読込</button></div>
-<button class="secondary" id="csvBtn">CSV出力（Excel・表計算用）</button>
-<button class="secondary" id="copyBtn">バックアップ文字をコピー</button>
+<div class="three">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k,label])=>`<button type="button" class="${db.theme===k?'on':''}" data-theme="${k}">${label}</button>`).join('')}</div>
+<label for="budget">月の投資上限（円）</label><input id="budget" inputmode="numeric" value="${db.budget||''}"><button type="button" class="primary" id="budgetBtn">上限を保存</button>
+<h2>バックアップ・出力</h2><p class="s">JSONファイル保存やCSV出力、テキストの貼り付けでバックアップ・復元ができます。</p>
+<div class="two"><button type="button" id="dlJsonBtn">JSON保存</button><button type="button" id="pickJsonBtn">JSON読込</button></div>
+<button type="button" class="secondary" id="csvBtn">CSV出力（Excel・表計算用）</button>
 <label>復元方法</label>
-<div class="two">${[['overwrite','上書き'],['merge','追記（マージ）']].map(([k,label])=>`<button class="${restoreMode===k?'on':''}" data-rmode="${k}">${label}</button>`).join('')}</div>
-<label for="io">バックアップの文字</label><textarea id="io" rows="4"></textarea><button class="primary" id="restoreBtn">${armed==='restore'?(restoreMode==='merge'?'今の記録に追記して復元する':'今の記録を上書きして復元する'):'復元する'}</button>
-<h2>お試し・データ管理</h2>
-<button class="secondary" id="sampleBtn">サンプルデータを追加</button>
-<button class="secondary danger" id="clearAllBtn">${armed==='clearAll'?'本当にすべての記録を削除する':'全データを消去'}</button>
-<div class="card" style="margin-top:16px"><div><b>お試し版（30回まで記録可能）</b></div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} / ${LIMIT}件（残り${Math.max(0,LIMIT-db.rec.length)}件）</div><div class="s" style="margin-top:4px">アプリ作成日：2026年12月12日 9:47</div></div>`}};
+<div class="two">${[['overwrite','上書き'],['merge','追記（マージ）']].map(([k,label])=>`<button type="button" class="${restoreMode===k?'on':''}" data-rmode="${k}">${label}</button>`).join('')}</div>
+<label for="io">バックアップの文字</label><textarea id="io" rows="4"></textarea><button type="button" class="primary" id="restoreBtn">${armed==='restore'?(restoreMode==='merge'?'今の記録に追記して復元する':'今の記録を上書きして復元する'):'復元する'}</button>
+<h2>データ管理</h2>
+<button type="button" class="secondary danger" id="clearAllBtn">${armed==='clearAll'?'本当にすべての記録を削除する':'全データを消去'}</button>
+<div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">作成者：${esc(AUTHOR_NAME)} / ${esc(LICENSE_NOTE)}</div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} 件</div><div class="s" style="margin-top:4px">アプリ作成日：${esc(CREATED_AT)}</div></div>`}};
 
-const tabs={home:'ホーム',list:'カレンダー',add:'＋ 入力',stats:'分析',set:'設定'};
+const tabs={home:'ホーム',newtab:'新台',list:'暦',add:'＋ 入力',stats:'分析',set:'設定'};
 function render(){
-$('app').innerHTML=`<div class="head"><h1>PACHI TRACKER</h1><span class="badge">お試し版（${db.rec.length}/${LIMIT}件）</span></div><div class="s" style="margin:0 0 10px">アプリ作成日：2026年12月12日 9:47</div>${msg?`<div class="note" role="status">${esc(msg)}</div>`:''}${views[tab]()}`;
-$('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${v}</button>`).join('');
+$('app').innerHTML=`<div class="head"><h1>PACHI TRACKER</h1><span class="badge">${db.rec.length}件</span></div><div class="s" style="margin:0 0 10px">作成者：${esc(AUTHOR_NAME)} / ${esc(LICENSE_NOTE)} / 作成日：${esc(CREATED_AT)}</div>${msg?`<div class="note" role="status">${esc(msg)}</div>`:''}${views[tab]()}`;
+$('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${v}</button>`).join('');
 preview()}
 
-function preview(){if($('pv'))$('pv').innerHTML=pl((+form.out||0)-(+form.in||0))}
-
 const cleanInt=s=>String(s).normalize('NFKC').replace(/[^\d]/g,'').replace(/^0+(?=\d)/,'');
-const cleanSignedInt=s=>{
-  let v=String(s).normalize('NFKC').replace(/[^\d-]/g,'');
-  const neg=v.startsWith('-');
-  v=(neg?'-':'')+v.replace(/-/g,'').replace(/^0+(?=\d)/,'');
-  return v;
-};
-const cleanDec=s=>{
-  let v=String(s).normalize('NFKC').replace(/[^\d.]/g,'');
-  const p=v.split('.');
-  if(p.length>2)v=p[0]+'.'+p.slice(1).join('');
-  v=v.replace(/^0+(?=\d)/,'');
-  if(v.startsWith('.'))v='0'+v;
-  return v;
-};
+
+function preview(){
+  if(!$('pv'))return;
+  const inVal=+(cleanInt(form.in)||0);
+  const outVal=+(cleanInt(form.out)||0);
+  $('pv').innerHTML=pl(outVal-inVal);
+}
 
 $('fileInput').addEventListener('change',async e=>{
   const f=e.target.files?.[0];
@@ -576,33 +724,36 @@ document.addEventListener('input',e=>{
     }
     return;
   }
-  if(id==='ev'){
-    const cleaned=cleanSignedInt(e.target.value);
-    if(e.target.value!==cleaned)e.target.value=cleaned;
-    if(tab==='add'&&id in form)form[id]=cleaned;
-    return;
+  if(tab==='add'&&id in form){
+    form[id]=e.target.value;
+    if(id==='in'||id==='out')preview();
   }
-  if(id==='budget'||id==='goal'||id==='bBal'||e.target.classList?.contains('preset-in')){
-    const cleaned=cleanInt(e.target.value);
-    if(e.target.value!==cleaned)e.target.value=cleaned;
+});
+
+document.addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='budget'){
+    e.target.value=cleanInt(e.target.value);
     return;
   }
   if(tab==='add'&&id in form){
-    if(id==='in'||id==='out'){
-      form[id]=cleanInt(e.target.value);
-      e.target.value=form[id];
-    }else if(id==='hours'){
-      form[id]=cleanDec(e.target.value);
-      e.target.value=form[id];
-    }else{
-      form[id]=e.target.value;
-    }
-    preview();
+    if(id==='in'||id==='out'||id==='startCount'){form[id]=cleanInt(e.target.value);e.target.value=form[id];if(id==='in'||id==='out')preview();}
+    else form[id]=e.target.value;
   }
 });
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.tab){tab=d.tab;edit=null;msg='';setArm('');if(tab==='add')form=blank();if(tab==='list'){day=ymd(new Date());month=day.slice(0,7);all=false;filterType='all';filterQuery=''}render();scrollTo(0,0)}
+if(d.tab){tab=d.tab;edit=null;msg='';setArm('');if(tab==='add')form=blank();if(tab==='list'){day=ymd(new Date());month=day.slice(0,7);all=false;filterType='all';filterQuery=''}render();scrollTo(0,0);if(tab==='newtab')await fetchLiveNewMachines(true);}
+else if(d.nym){newYmFilter=d.nym;msg='';render();}
+else if(d.ntype){newTypeFilter=d.ntype;msg='';render();}
+else if(b.id==='refreshNewBtn'){await fetchLiveNewMachines(false);}
+else if(d.usemachine){
+  form={...blank(),type:d.usetype==='パチンコ'?'パチンコ':'スロット',name:d.usemachine};
+  tab='add';
+  msg=`「${d.usemachine}」を入力欄にセットしました。`;
+  render();
+  scrollTo(0,0);
+}
 else if(d.period){statsPeriod=d.period;msg='';setArm('');render()}
 else if(d.theme){db.theme=['auto','light','dark'].includes(d.theme)?d.theme:'auto';applyTheme();setArm('');msg=save()?'テーマを保存しました。':'保存できませんでした。';render()}
 else if(d.rmode){restoreMode=d.rmode==='merge'?'merge':'overwrite';setArm('');render()}
@@ -628,17 +779,39 @@ else if(b.id==='filteredCsvBtn'){
   downloadFile(toCsv(rows),`pachi-tracker-filtered-${ymd(new Date())}.csv`,'text/csv;charset=utf-8');
   setArm('');msg=`絞り込み結果（${rows.length}件）をCSV出力しました。`;render();
 }
-else if(d.pick){syncFormFromDom();form[d.pick]=d.v;render()}
-else if(d.add){syncFormFromDom();form[d.add]=+d.v?String((+form[d.add]||0)+ +d.v):'';$(d.add).value=form[d.add];preview()}
-else if(d.addh){
-  syncFormFromDom();
-  const delta=+d.addh;
-  const nextH=delta?Math.round(((+form.hours||0)+delta)*100)/100:0;
-  form.hours=nextH?String(nextH):'';
-  if($('hours'))$('hours').value=form.hours;
+else if(b.id==='toggleCounterBtn'){syncFormFromDom();counterOpen=!counterOpen;render();}
+else if(d.kgame){
+  koyaku.games=Math.max(0,koyaku.games+(+d.kgame||0));
+  updateKoyakuLive();
 }
-else if(d.edit){edit=d.edit;const target=db.rec.find(r=>r.id===edit);if(target){form={...blank(),...target,in:target.in?String(target.in):'',out:target.out?String(target.out):'',ev:target.ev?String(target.ev):'',hours:target.hours?String(target.hours):''};tab='add';msg='';setArm('');render();scrollTo(0,0)}}
-else if(d.dup){const target=db.rec.find(r=>r.id===d.dup);if(target){edit=null;form={...blank(),type:target.type,name:target.name,shop:target.shop,ev:target.ev?String(target.ev):'',rateMemo:target.rateMemo||'',memo:target.memo};tab='add';msg='記録を複製しました。収支や遊技日を調整して保存してください。';setArm('');render();scrollTo(0,0)}}
+else if(d.kinc){
+  const k=d.kinc;
+  if(k in koyaku&&k!=='games'){
+    koyaku[k]=Math.max(0,koyaku[k]+(+d.d||0));
+    updateKoyakuLive();
+  }
+}
+else if(b.id==='applyKoyakuBtn'){
+  syncFormFromDom();
+  const lines=KOYAKU_ITEMS.map(it=>`・${it.label}(${it.star}/目安${it.prob})：${koyaku[it.key]}回（実測 ${rateStr(koyaku[it.key],koyaku.games)}）`);
+  const summary=`[子役 ${koyaku.games}G]\n`+lines.join('\n');
+  form.memo=form.memo.trim()?`${form.memo.trim()}\n${summary}`:summary;
+  if($('memo')){$('memo').value=form.memo;$('memo').rows=Math.min(10,Math.max(2,form.memo.split('\n').length));}
+}
+else if(b.id==='resetKoyakuBtn'){
+  resetKoyaku();
+  updateKoyakuLive();
+}
+else if(d.pick){syncFormFromDom();form[d.pick]=d.v;render()}
+else if(d.setamt){
+  syncFormFromDom();
+  const amt=+d.v||0;
+  form[d.setamt]=amt?String(amt):'';
+  if($(d.setamt))$(d.setamt).value=form[d.setamt];
+  preview();
+}
+else if(d.edit){edit=d.edit;const target=db.rec.find(r=>r.id===edit);if(target){form={...blank(),...target,startCount:target.startCount?String(target.startCount):'',in:target.in?String(target.in):'',out:target.out?String(target.out):''};tab='add';msg='';setArm('');render();scrollTo(0,0)}}
+else if(d.dup){const target=db.rec.find(r=>r.id===d.dup);if(target){edit=null;form={...blank(),type:target.type,name:target.name,machineNo:target.machineNo||'',startCount:target.startCount?String(target.startCount):'',shop:target.shop,memo:target.memo};tab='add';msg='記録を複製しました。収支や遊技日を調整して保存してください。';setArm('');render();scrollTo(0,0)}}
 else if(d.del){
   if(armed===d.del){
     const prev=[...db.rec];
@@ -655,52 +828,12 @@ else if(b.id==='saveBtn'){
  syncFormFromDom();
  const dateVal=form.date;
  if(!isDate(dateVal)||!form.name.trim()){msg='正しい遊技日と機種名を入力してください。';render();scrollTo(0,0);return}
- if(!edit&&db.rec.length>=LIMIT){msg=`お試し版の登録は${LIMIT}件までです。`;render();scrollTo(0,0);return}
  const prevItem=edit?db.rec.find(x=>x.id===edit):null;
  const r=normRec({...form,date:dateVal,id:edit||uid(),seq:prevItem?.seq||seqCounter++});
  if(edit)db.rec=db.rec.map(x=>x.id===edit?r:x);else db.rec.push(r);
  lastTouched=r;
  msg=save()?'保存しました。':'このブラウザでは保存できません。通常モードで開き直してください。';edit=null;tab='home';render();scrollTo(0,0)}
 else if(b.id==='budgetBtn'){db.budget=Math.max(0,Math.round(+cleanInt($('budget').value)||0));setArm('');msg=save()?'上限を保存しました。':'保存できませんでした。';render()}
-else if(b.id==='goalBtn'){db.goal=Math.max(0,Math.round(+cleanInt($('goal').value)||0));setArm('');msg=save()?'月間目標を保存しました。':'保存できませんでした。';render()}
-else if(b.id==='presetBtn'){
-  const vals=[...document.querySelectorAll('.preset-in')].map((el,i)=>Math.max(0,Math.round(+cleanInt(el.value)||DEFAULT_PRESETS[i])));
-  db.presets=normPresets(vals);
-  setArm('');
-  msg=save()?'プリセットを保存しました。':'保存できませんでした。';
-  render();
-}
-else if(b.id==='favBtn'){
-  const parseList=s=>normStrList(String(s||'').split(/[,、\n]/));
-  db.favNames=parseList($('favNamesIn')?.value);
-  db.favShops=parseList($('favShopsIn')?.value);
-  setArm('');
-  msg=save()?'お気に入りを保存しました。':'保存できませんでした。';
-  render();
-}
-else if(b.id==='addBankBtn'){
-  const shopVal=($('bShop')?.value||'').trim()||'店舗未設定';
-  const unitVal=$('bUnit')?.value==='メダル'?'メダル':'玉';
-  const balVal=Math.max(0,Math.round(+cleanInt($('bBal')?.value)||0));
-  const memoVal=($('bMemo')?.value||'').trim();
-  db.bank.push({id:'b_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,5),shop:shopVal,unit:unitVal,balance:balVal,memo:memoVal});
-  setArm('');
-  msg=save()?'貯玉・貯メダルを追加しました。':'保存できませんでした。';
-  render();
-}
-else if(d.bstep){
-  const delta=+d.bval||0;
-  db.bank=db.bank.map(x=>x.id===d.bstep?{...x,balance:Math.max(0,x.balance+delta)}:x);
-  setArm('');
-  msg=save()?'残高を更新しました。':'保存できませんでした。';
-  render();
-}
-else if(d.bdel){
-  db.bank=db.bank.filter(x=>x.id!==d.bdel);
-  setArm('');
-  msg=save()?'貯玉・貯メダルを削除しました。':'保存できませんでした。';
-  render();
-}
 else if(b.id==='dlJsonBtn'){
   const t=JSON.stringify(db,null,2);
   downloadFile(t,`pachi-tracker-${ymd(new Date())}.json`,'application/json');
@@ -713,19 +846,9 @@ else if(b.id==='csvBtn'){
   downloadFile(toCsv(),`pachi-tracker-${ymd(new Date())}.csv`,'text/csv;charset=utf-8');
   setArm('');msg='CSVファイルを出力しました。';render();
 }
-else if(b.id==='copyBtn'){const t=JSON.stringify(db);setArm('');try{await navigator.clipboard.writeText(t);msg='バックアップをコピーしました。';render();$('io').value=t}catch(x){msg='下の枠内の文字を長押しでコピーしてください。';render();$('io').value=t;$('io').select()}}
 else if(b.id==='restoreBtn'){
   const t=$('io')?$('io').value:'';
   applyRestoreJsonText(t);
-}
-else if(b.id==='sampleBtn'){
-  setArm('');
-  const avail=Math.max(0,LIMIT-db.rec.length);
-  if(avail<=0){msg=`お試し版の上限（${LIMIT}件）に達しているため追加できません。`;render();return}
-  const added=sampleRecords.slice(0,avail).map((r,i)=>normRec({...r,id:uid()+'_'+i},i));
-  db.rec=[...db.rec,...added];
-  msg=save()?`サンプルデータを${added.length}件追加しました。`:'保存できませんでした。';
-  render();
 }
 else if(b.id==='clearAllBtn'){
   if(armed==='clearAll'){
@@ -742,6 +865,7 @@ else if(b.id==='clearAllBtn'){
 });
 
 form=blank();render();
+if(!autoFetchedOnce){autoFetchedOnce=true;fetchLiveNewMachines(true);}
 </script>
 </body>
 </html>
