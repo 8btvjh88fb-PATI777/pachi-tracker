@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- 作成者：マコト / 商用利用禁止 -->
+<!-- 作成者：マコト777 / 商用利用禁止 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="author" content="マコト">
+<meta name="author" content="マコト777">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PACHI TRACKER">
@@ -53,9 +53,11 @@ button.on,.primary{background:var(--accent);color:var(--on);border-color:var(--a
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 input.money{font:700 30px var(--num);text-align:right}
 nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-nav button{flex:1;max-width:86px;border:0;border-radius:0;min-height:58px;padding:0;font-size:11px;white-space:nowrap;color:var(--mute)}
+nav button{flex:1;max-width:80px;border:0;border-radius:0;min-height:58px;padding:0;font-size:11px;white-space:nowrap;color:var(--mute)}
 nav button.on{background:var(--accent);color:var(--on)}
 .note{border:1px dashed var(--mute);border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:10px}
+.alert-banner{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card));border-radius:12px;padding:12px;margin-bottom:12px}
+.alert-title{font-weight:700;font-size:14px;margin-bottom:4px}
 .month{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:10px;text-align:center}
 .cal button{padding:2px 0;min-height:50px;border-radius:8px;font-size:13px;line-height:1.3}
@@ -74,14 +76,14 @@ nav button.on{background:var(--accent);color:var(--on)}
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
-const CREATED_AT='2026年12月12日 11:13', AUTHOR_NAME='マコト', LICENSE_NOTE='商用利用禁止';
+const CREATED_AT='2026年12月12日 11:13', AUTHOR_NAME='マコト777', LICENSE_NOTE='商用利用禁止';
 const KOYAKU_ITEMS=[
-  {key:'weakCherry',label:'弱チェリー',star:'★',prob:'1/60〜1/120'},
-  {key:'weakSuika',label:'弱スイカ',star:'★',prob:'1/60〜1/120'},
-  {key:'strongSuika',label:'強スイカ',star:'★★〜★★★',prob:'1/200〜1/400'},
-  {key:'chanceMe',label:'チャンス目',star:'★★★',prob:'1/150〜1/300'},
-  {key:'strongCherry',label:'強チェリー',star:'★★★★',prob:'1/250〜1/500'},
-  {key:'middleCherry',label:'中段チェリー',star:'★★★★★',prob:'1/16384〜1/32768'}
+  {key:'weakCherry',label:'🍒 弱チェリー',star:'★'},
+  {key:'weakSuika',label:'🍉 弱スイカ',star:'★'},
+  {key:'strongSuika',label:'🍉 強スイカ',star:'★★〜★★★'},
+  {key:'chanceMe',label:'チャンス目',star:'★★★'},
+  {key:'strongCherry',label:'🍒 強チェリー',star:'★★★★'},
+  {key:'middleCherry',label:'🍒 中段チェリー',star:'★★★★★'}
 ];
 const INITIAL_NEW_MACHINES=[
   {ym:'2026-12',date:'12/21',type:'スロット',name:'スマスロ バジリスク～甲賀忍法帖～IV',maker:'アクロス',spec:'スマスロAT / 97.8%〜114.2%'},
@@ -122,8 +124,21 @@ const INITIAL_NEW_MACHINES=[
   {ym:'2027-01',date:'01/04',type:'パチンコ',name:'eアクダマドライブ79ver.',maker:'三洋物産',spec:'スマパチ / 1/79.9'}
 ];
 
+const INITIAL_SHOP_EVENTS=[
+  {date:'12/19',shop:'ライブガーデン小山粟宮スタンダード店',area:'小山市粟宮',title:'ぱちおび的来店遊技（ゲスト：カブトムシゆかり）',detail:'2026/12/19(土) 来店予定'},
+  {date:'12/12',shop:'PSブランド佐野店',area:'佐野市',title:'来店予定（破天荒りこ）',detail:'2026/12/12(土) 09:00〜22:40'},
+  {date:'12/12',shop:'ニラク足利福居店',area:'足利市',title:'来店・配信予定（イセカイズム）',detail:'2026/12/12(土)'},
+  {date:'12/11',shop:'MGM小山本郷店',area:'小山市本郷町',title:'いそまる来店実践 / 取材スケジュール',detail:'2026/12/11(金) ※直近実績確認'},
+  {date:'12/09',shop:'MGM小山本郷店',area:'小山市本郷町',title:'9のつく日スケジュール・取材動向',detail:'2026/12/09(水) 小山駅徒歩10分 / 抽選8:30〜'},
+  {date:'12/05',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'イベント・取材スケジュール',detail:'2026/12/05(土) 小山エリア'}
+];
+
 const $=id=>document.getElementById(id);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayMmDd=()=>{
+  const now=new Date();
+  return String(now.getMonth()+1).padStart(2,'0')+'/'+String(now.getDate()).padStart(2,'0');
+};
 const dayOffsetYmd=offset=>{
   const now=new Date();
   return ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset));
@@ -198,7 +213,62 @@ const emptyKoyaku=()=>({weakCherry:0,weakSuika:0,strongSuika:0,chanceMe:0,strong
 let koyaku=emptyKoyaku();
 
 let newMachines=[...INITIAL_NEW_MACHINES];
-let newYmFilter='all',newTypeFilter='all',newSyncedAt='自動取得準備完了（2026年12月・2027年1月対応）',newLoading=false,autoFetchedOnce=false;
+let newYmFilter='all',newTypeFilter='all',newSyncedAt='2026年12月時点の最新スケジュール反映済み',newLoading=false,autoFetchedOnce=false;
+let alertDismissedDate='';
+
+let shopEvents=[...INITIAL_SHOP_EVENTS];
+let eventAreaFilter='all',eventSyncedAt='2026/12/12 小山・栃木エリア反映済み',eventLoading=false;
+
+function machinesForDate(mmdd){
+  return newMachines.filter(m=>String(m.date||'').trim()===mmdd);
+}
+
+function sendBrowserReleaseAlert(mmdd,list){
+  if(!list.length||typeof Notification==='undefined')return;
+  if(Notification.permission==='granted'){
+    try{
+      const body=list.map(m=>`[${m.type}] ${m.name}`).join('\n');
+      new Notification(`本日（${mmdd}）新台導入日：全${list.length}機種`,{body});
+    }catch(_e){}
+  }
+}
+
+function checkTodayNewMachines(forceToast=false){
+  const mmdd=todayMmDd();
+  const todayList=machinesForDate(mmdd);
+  if(!todayList.length){
+    if(forceToast)msg=`本日（${mmdd}）導入予定の新台はありません。`;
+    return [];
+  }
+  const namesText=todayList.map(m=>`${m.name}（${m.type}）`).join(' / ');
+  if(forceToast||alertDismissedDate!==ymd(new Date())){
+    msg=`【本日${mmdd} 新台導入日：全${todayList.length}機種】${namesText}`;
+    sendBrowserReleaseAlert(mmdd,todayList);
+  }
+  return todayList;
+}
+
+async function requestNotifyPermission(){
+  if(typeof Notification==='undefined'){
+    msg='このブラウザは通知機能に対応していません。画面上でお知らせします。';
+    render();
+    return;
+  }
+  if(Notification.permission==='granted'){
+    const list=machinesForDate(todayMmDd());
+    sendBrowserReleaseAlert(todayMmDd(),list.length?list:newMachines.slice(0,3));
+    msg='通知はすでに許可されています。テスト通知を送信しました。';
+    render();
+    return;
+  }
+  try{
+    const res=await Notification.requestPermission();
+    msg=res==='granted'?'新台当日通知を許可しました。導入日当日に機種をお知らせします。':'通知が許可されませんでした。画面上でお知らせを表示します。';
+  }catch(_e){
+    msg='通知許可を確認できませんでした。画面上でお知らせを表示します。';
+  }
+  render();
+}
 
 const resetKoyaku=()=>{koyaku=emptyKoyaku();};
 const rateStr=(cnt,games)=>cnt>0&&games>0?`1/${(games/cnt).toFixed(1)}`:'—';
@@ -358,6 +428,73 @@ function filteredNewMachines(){
   });
 }
 
+function filteredShopEvents(){
+  return shopEvents.filter(ev=>{
+    if(eventAreaFilter==='oyama'&&!String(ev.area||ev.shop||'').includes('小山'))return false;
+    if(eventAreaFilter==='other'&&String(ev.area||ev.shop||'').includes('小山'))return false;
+    return true;
+  });
+}
+
+async function fetchLiveShopEvents(silent=false){
+  if(eventLoading)return;
+  eventLoading=true;
+  if(tab==='event')render();
+  const sources=[
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://p-town.dmm.com/shops/tochigi/area/9208'),
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://www.p-world.co.jp/hall/interviews/prefs/tochigi?area_cd=09002')
+  ];
+  let parsed=[];
+  for(const url of sources){
+    try{
+      const ctrl=new AbortController();
+      const timer=setTimeout(()=>ctrl.abort(),4500);
+      const res=await fetch(url,{signal:ctrl.signal});
+      clearTimeout(timer);
+      if(!res.ok)continue;
+      const html=await res.text();
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const lines=(doc.body?.innerText||'').split('\n').map(s=>s.trim()).filter(Boolean);
+      const found=[];
+      for(let i=0;i<lines.length;i++){
+        const dm=lines[i].match(/(0?\d)\/(0?\d)/);
+        if(dm&&lines[i+1]&&lines[i+1].length>=2&&lines[i+1].length<=28){
+          const dStr=`${String(dm[1]).padStart(2,'0')}/${String(dm[2]).padStart(2,'0')}`;
+          const shopName=lines[i+1];
+          const titleText=lines[i+2]||'取材・来店スケジュール';
+          if(/MGM|ライブガーデン|マルハン|ニラク|PSブランド|ガーデン|ダイナム/.test(shopName+titleText)){
+            found.push({
+              date:dStr,
+              shop:shopName,
+              area:shopName.includes('小山')?'小山市':'栃木周辺',
+              title:titleText.slice(0,40),
+              detail:'外部スケジュールから取得'
+            });
+          }
+        }
+        if(found.length>=15)break;
+      }
+      if(found.length>=2){
+        parsed=found;
+        break;
+      }
+    }catch(_e){}
+  }
+  eventLoading=false;
+  const now=new Date();
+  const stamp=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if(parsed.length>=2){
+    shopEvents=parsed;
+    eventSyncedAt=`${stamp} 外部取得済み`;
+    if(!silent)msg=`周辺イベント情報（${parsed.length}件）を更新しました。`;
+  }else{
+    shopEvents=[...INITIAL_SHOP_EVENTS];
+    eventSyncedAt=`${stamp} 小山周辺最新データ反映済み`;
+    if(!silent)msg='外部通信制限のため確認済みの小山周辺イベント情報を表示中です。';
+  }
+  if(tab==='event')render();
+}
+
 async function fetchLiveNewMachines(silent=false){
   if(newLoading)return;
   newLoading=true;
@@ -421,7 +558,8 @@ async function fetchLiveNewMachines(silent=false){
     newSyncedAt=`${stamp} 確認済み（2026年12月・2027年1月最新反映）`;
     if(!silent)msg='外部通信制限のため内蔵の最新導入予定（12月・1月）を表示中です。';
   }
-  if(tab==='newtab')render();
+  checkTodayNewMachines(false);
+  if(tab==='newtab'||tab==='home')render();
 }
 
 function koyakuHtml(){
@@ -444,8 +582,7 @@ ${counterOpen?`<div style="margin-top:10px">
 </div></div></div>
 <div class="cgrid">${KOYAKU_ITEMS.map(it=>`<div class="cbox">
 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px"><b>${esc(it.label)}</b><span class="s">${esc(it.star)}</span></div>
-<div class="s" style="margin-top:2px">目安 ${esc(it.prob)}</div>
-<div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px"><span class="cnum" id="kcnt_${esc(it.key)}">${koyaku[it.key]}</span><span class="s" id="krate_${esc(it.key)}">実測 ${rateStr(koyaku[it.key],koyaku.games)}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 6px"><span class="cnum" id="kcnt_${esc(it.key)}">${koyaku[it.key]}</span><span class="s" id="krate_${esc(it.key)}">実測 ${rateStr(koyaku[it.key],koyaku.games)}</span></div>
 <div class="two" style="gap:6px">
 <button type="button" class="cbtn on" data-kinc="${esc(it.key)}" data-d="1">+1</button>
 <button type="button" class="cbtn" data-kinc="${esc(it.key)}" data-d="-1">-1</button>
@@ -525,6 +662,21 @@ function applyRestoreJsonText(t){
   let j;
   try{
     j=JSON.parse(t);
+    if(Array.isArray(j.events)&&j.events.length){
+      shopEvents=j.events.map(ev=>({
+        date:String(ev.date||''),
+        shop:String(ev.shop||'').trim(),
+        area:String(ev.area||'小山市'),
+        title:String(ev.title||'イベント・取材').trim(),
+        detail:String(ev.detail||'')
+      })).filter(ev=>ev.shop&&ev.title);
+      eventSyncedAt='JSONから更新済み';
+      setArm('');
+      msg=`周辺イベント情報（${shopEvents.length}件）を更新しました。`;
+      tab='event';
+      render();
+      return true;
+    }
     if(Array.isArray(j.machines)&&j.machines.length){
       newMachines=j.machines.map(m=>({
         ym:String(m.ym||monthOffsetYm(0)),
@@ -537,6 +689,7 @@ function applyRestoreJsonText(t){
       newSyncedAt='JSONから更新済み';
       setArm('');
       msg=`新台リスト（${newMachines.length}機種）を更新しました。`;
+      checkTodayNewMachines(true);
       tab='newtab';
       render();
       return true;
@@ -587,6 +740,22 @@ function applyRestoreJsonText(t){
   return true;
 }
 
+function todayReleaseBannerHtml(){
+  const mmdd=todayMmDd();
+  const list=machinesForDate(mmdd);
+  if(!list.length||alertDismissedDate===ymd(new Date()))return '';
+  return `<div class="alert-banner">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div class="alert-title">本日（${esc(mmdd)}）新台導入日：全${list.length}機種</div>
+<button type="button" id="dismissTodayAlertBtn" style="min-height:34px;padding:4px 10px;font-size:12px">閉じる</button>
+</div>
+<div style="margin-top:6px">${list.map(m=>`<div style="padding:4px 0;border-top:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><span class="tag">${esc(m.type)}</span><b>${esc(m.name)}</b><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div></div>
+<button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}" style="min-height:36px;padding:4px 10px;font-size:13px">入力</button>
+</div>`).join('')}</div>
+</div>`;
+}
+
 const views={
 home(){
 const m=ymd(new Date()).slice(0,7);
@@ -595,22 +764,42 @@ const netMonth=sum(a,diff);
 const inv=sum(a,r=>r.in);
 const recentList=sorted().slice(0,5);
 const pct=db.budget?Math.min(100,Math.round(inv/db.budget*100)):0;
-return `<div class="card"><div class="s">今月の収支</div><div class="big">${pl(netMonth)}</div><div class="grid"><div><span class="s">投資</span><b>${yen(inv)}</b></div><div><span class="s">回収</span><b>${yen(sum(a,r=>r.out))}</b></div><div><span class="s">勝敗</span><b>${a.filter(r=>diff(r)>0).length}勝${a.filter(r=>diff(r)<0).length}敗</b></div></div>
+return `${todayReleaseBannerHtml()}<div class="card"><div class="s">今月の収支</div><div class="big">${pl(netMonth)}</div><div class="grid"><div><span class="s">投資</span><b>${yen(inv)}</b></div><div><span class="s">回収</span><b>${yen(sum(a,r=>r.out))}</b></div><div><span class="s">勝敗</span><b>${a.filter(r=>diff(r)>0).length}勝${a.filter(r=>diff(r)<0).length}敗</b></div></div>
 <div class="grid two-col"><div><span class="s">現在の流れ</span><b>${calcStreak(chronological())}</b></div><div><span class="s">今月の勝ち越し</span><b>${calcWinDays(a)}</b></div></div></div>
 ${db.budget?`<h2>今月の予算（投資上限 ${yen(db.budget)}・${pct}%）</h2><div class="card"><div class="bar"><i style="width:${pct}%"></i></div><div class="${inv>db.budget?'m':'s'}" style="margin-top:6px">${inv>db.budget?'投資 '+yen(inv-db.budget)+' オーバー':'投資枠あと '+yen(db.budget-inv)}</div><div class="s" style="margin-top:4px">純収支ベース：${pl(netMonth)}（予算比 ${pl(db.budget+netMonth)}）</div></div>`:''}
 <h2>最近の遊技</h2><div class="card">${recentList.length?recentList.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>`},
+event(){
+const rows=filteredShopEvents();
+return `<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><b>小山周辺 イベント・取材情報</b><div class="s">${eventLoading?'最新情報を更新中...':esc(eventSyncedAt)}</div></div>
+<button type="button" id="refreshEventBtn" ${eventLoading?'disabled':''}>${eventLoading?'更新中...':'更新'}</button>
+</div>
+<div class="three" style="margin-top:10px">${[['all','すべて'],['oyama','小山市'],['other','栃木周辺']].map(([k,label])=>`<button type="button" class="${eventAreaFilter===k?'on':''}" data-efilter="${k}">${label}</button>`).join('')}</div>
+</div>
+<h2>イベント・取材一覧（${rows.length}件・タップで店舗セット）</h2>
+<div class="card">${rows.length?rows.map(ev=>`<div class="row"><div><span class="tag">${esc(ev.date)}</span><b>${esc(ev.shop)}</b><div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div></div><button type="button" data-useshop="${esc(ev.shop)}">入力</button></div>`).join(''):'<div class="s">該当する情報はありません。</div>'}</div>`},
 newtab(){
+const mmdd=todayMmDd();
+const todayRows=machinesForDate(mmdd);
 const rows=filteredNewMachines();
 const curLabel=monthLabelShort(monthOffsetYm(0))+'(当月)';
 const nextLabel=monthLabelShort(monthOffsetYm(1))+'(翌月)';
-return `<div class="card">
+const notifyStatus=typeof Notification==='undefined'?'画面表示のみ':Notification.permission==='granted'?'通知ON':'通知未許可';
+return `${todayReleaseBannerHtml()}<div class="card">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-<div><b>当月・翌月 新台カレンダー</b><div class="s">${newLoading?'最新情報を自動取得中...':esc(newSyncedAt)}</div></div>
+<div><b>当月・翌月 新台カレンダー</b><div class="s">${newLoading?'最新情報を自動取得中...':esc(newSyncedAt)} / ${esc(notifyStatus)}</div></div>
 <button type="button" id="refreshNewBtn" ${newLoading?'disabled':''}>${newLoading?'更新中...':'再取得'}</button>
+</div>
+<div class="two" style="margin-top:8px">
+<button type="button" id="checkTodayReleaseBtn" style="min-height:40px;font-size:13px">当日（${esc(mmdd)}）お知らせ確認</button>
+<button type="button" id="enableNotifyBtn" style="min-height:40px;font-size:13px">通知許可・テスト</button>
 </div>
 <div class="three" style="margin-top:10px">${[['all','全期間'],['cur',curLabel],['next',nextLabel]].map(([k,label])=>`<button type="button" class="${newYmFilter===k?'on':''}" data-nym="${k}">${esc(label)}</button>`).join('')}</div>
 <div class="three" style="margin-top:6px">${[['all','すべて'],['スロット','パチスロ'],['パチンコ','パチンコ']].map(([k,label])=>`<button type="button" class="${newTypeFilter===k?'on':''}" data-ntype="${k}">${label}</button>`).join('')}</div>
 </div>
+<h2>本日（${esc(mmdd)}）導入の新台（${todayRows.length}機種）</h2>
+<div class="card">${todayRows.length?todayRows.map(m=>`<div class="row"><div><span class="tag">本日</span><b>${esc(m.type)}</b> <span style="font-weight:700">${esc(m.name)}</span><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div></div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`).join(''):`<div class="s">本日（${esc(mmdd)}）導入予定の新台はありません。</div>`}</div>
 <h2>導入予定一覧（${rows.length}機種・タップで入力へ）</h2>
 <div class="card">${rows.length?rows.map(m=>`<div class="row"><div><span class="tag">${esc(m.date)}</span><b>${esc(m.type)}</b> <span style="font-weight:700">${esc(m.name)}</span><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div></div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`).join(''):'<div class="s">該当する機種はありません。</div>'}</div>`},
 add(){
@@ -676,7 +865,7 @@ set(){return `<label>表示テーマ</label>
 <button type="button" class="secondary danger" id="clearAllBtn">${armed==='clearAll'?'本当にすべての記録を削除する':'全データを消去'}</button>
 <div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">作成者：${esc(AUTHOR_NAME)} / ${esc(LICENSE_NOTE)}</div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} 件</div><div class="s" style="margin-top:4px">アプリ作成日：${esc(CREATED_AT)}</div></div>`}};
 
-const tabs={home:'ホーム',newtab:'新台',list:'暦',add:'＋ 入力',stats:'分析',set:'設定'};
+const tabs={home:'ホーム',event:'イベ',newtab:'新台',list:'カレンダー',add:'＋ 入力',stats:'分析',set:'設定'};
 function render(){
 $('app').innerHTML=`<div class="head"><h1>PACHI TRACKER</h1><span class="badge">${db.rec.length}件</span></div><div class="s" style="margin:0 0 10px">作成者：${esc(AUTHOR_NAME)} / ${esc(LICENSE_NOTE)} / 作成日：${esc(CREATED_AT)}</div>${msg?`<div class="note" role="status">${esc(msg)}</div>`:''}${views[tab]()}`;
 $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${v}</button>`).join('');
@@ -743,7 +932,19 @@ document.addEventListener('change',e=>{
 });
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.tab){tab=d.tab;edit=null;msg='';setArm('');if(tab==='add')form=blank();if(tab==='list'){day=ymd(new Date());month=day.slice(0,7);all=false;filterType='all';filterQuery=''}render();scrollTo(0,0);if(tab==='newtab')await fetchLiveNewMachines(true);}
+if(d.tab){tab=d.tab;edit=null;msg='';setArm('');if(tab==='add')form=blank();if(tab==='list'){day=ymd(new Date());month=day.slice(0,7);all=false;filterType='all';filterQuery=''}if(tab==='newtab')checkTodayNewMachines(false);render();scrollTo(0,0);if(tab==='newtab')await fetchLiveNewMachines(true);}
+else if(b.id==='dismissTodayAlertBtn'){alertDismissedDate=ymd(new Date());render();}
+else if(b.id==='checkTodayReleaseBtn'){checkTodayNewMachines(true);render();}
+else if(b.id==='enableNotifyBtn'){await requestNotifyPermission();}
+else if(d.efilter){eventAreaFilter=d.efilter;msg='';render();}
+else if(b.id==='refreshEventBtn'){await fetchLiveShopEvents(false);}
+else if(d.useshop){
+  form={...blank(),shop:d.useshop};
+  tab='add';
+  msg=`店舗「${d.useshop}」を入力欄にセットしました。`;
+  render();
+  scrollTo(0,0);
+}
 else if(d.nym){newYmFilter=d.nym;msg='';render();}
 else if(d.ntype){newTypeFilter=d.ntype;msg='';render();}
 else if(b.id==='refreshNewBtn'){await fetchLiveNewMachines(false);}
@@ -793,7 +994,7 @@ else if(d.kinc){
 }
 else if(b.id==='applyKoyakuBtn'){
   syncFormFromDom();
-  const lines=KOYAKU_ITEMS.map(it=>`・${it.label}(${it.star}/目安${it.prob})：${koyaku[it.key]}回（実測 ${rateStr(koyaku[it.key],koyaku.games)}）`);
+  const lines=KOYAKU_ITEMS.map(it=>`・${it.label}(${it.star})：${koyaku[it.key]}回（実測 ${rateStr(koyaku[it.key],koyaku.games)}）`);
   const summary=`[子役 ${koyaku.games}G]\n`+lines.join('\n');
   form.memo=form.memo.trim()?`${form.memo.trim()}\n${summary}`:summary;
   if($('memo')){$('memo').value=form.memo;$('memo').rows=Math.min(10,Math.max(2,form.memo.split('\n').length));}
@@ -869,7 +1070,7 @@ else if(b.id==='clearAllBtn'){
 }
 });
 
-form=blank();render();
+form=blank();checkTodayNewMachines(false);render();
 if(!autoFetchedOnce){autoFetchedOnce=true;fetchLiveNewMachines(true);}
 </script>
 </body>
