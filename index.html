@@ -339,7 +339,7 @@ const candidateShops=()=>{
   const recent=sorted().map(r=>r.shop).filter(Boolean);
   return [...new Set(recent)].slice(0,6);
 };
-const money=(f,l)=>`<label for="${f}">${l}（円）</label><input class="money" id="${f}" inputmode="numeric" placeholder="0" value="${esc(form[f])}"><div class="chips">${FIXED_PRESETS.map(v=>`<button type="button" data-setamt="${f}" data-v="${v}">${v.toLocaleString()}円</button>`).join('')}<button type="button" data-setamt="${f}" data-v="0">消す</button></div>`;
+const money=(f,l)=>`<label for="${f}">${l}（円）</label><input class="money" id="${f}" inputmode="numeric" placeholder="0" value="${esc(form[f])}"><div class="chips">${FIXED_PRESETS.map(v=>`<button type="button" data-setamt="${f}" data-v="${v}">+${v.toLocaleString()}円</button>`).join('')}<button type="button" data-setamt="${f}" data-v="0">消す</button></div>`;
 const short=n=>(n>0?'+':n<0?'-':'±')+(Math.abs(n)>=10000?+(Math.abs(n)/10000).toFixed(1)+'万':Math.abs(n).toLocaleString());
 
 function monthLabelShort(ym){
@@ -805,8 +805,13 @@ else if(b.id==='resetKoyakuBtn'){
 else if(d.pick){syncFormFromDom();form[d.pick]=d.v;render()}
 else if(d.setamt){
   syncFormFromDom();
-  const amt=+d.v||0;
-  form[d.setamt]=amt?String(amt):'';
+  const addAmt=+d.v||0;
+  if(addAmt===0){
+    form[d.setamt]='';
+  }else{
+    const cur=+(cleanInt(form[d.setamt])||0);
+    form[d.setamt]=String(cur+addAmt);
+  }
   if($(d.setamt))$(d.setamt).value=form[d.setamt];
   preview();
 }
