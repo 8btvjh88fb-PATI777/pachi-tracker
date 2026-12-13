@@ -71,13 +71,15 @@ button.on,.primary{background:var(--accent);color:var(--on);border-color:var(--a
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 input.money{font:700 30px var(--num);text-align:right}
-nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav{position:fixed;inset:auto 0 0;z-index:30;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 nav button{flex:1;max-width:80px;border:0;border-radius:0;min-height:58px;padding:0;font-size:11px;font-weight:600;white-space:nowrap;color:var(--fg);cursor:pointer}
 nav button.on{background:var(--accent);color:var(--on);font-weight:700}
 .note{border:1px dashed var(--mute);border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:10px}
 .alert-banner{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card));border-radius:12px;padding:12px;margin-bottom:12px}
 .eve-banner{border:2px solid var(--plus);background:color-mix(in srgb,var(--plus) 10%,var(--card));border-radius:12px;padding:12px;margin-bottom:12px}
 .alert-title{font-weight:700;font-size:14px;margin-bottom:4px}
+.popup-backdrop{position:fixed;inset:0;z-index:60;background:rgba(10,12,24,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+.popup-dialog{width:100%;max-width:420px;max-height:82dvh;overflow-y:auto;background:var(--card);color:var(--fg);border:2px solid var(--plus);border-radius:14px;padding:16px;box-shadow:0 18px 42px rgba(0,0,0,.38)}
 .month{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:10px;text-align:center}
 .cal button{padding:2px 0;min-height:50px;border-radius:8px;font-size:13px;line-height:1.3}
@@ -89,14 +91,13 @@ nav button.on{background:var(--accent);color:var(--on);font-weight:700}
 .cbtn{min-height:42px;padding:4px 8px;font-size:15px;font-weight:700}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 24%,var(--card));margin-right:6px}
 .notify-box{border:1px solid var(--line);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--card) 94%,var(--bg));margin-top:8px}
-.notify-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.notify-switch-group{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.notify-switch-btn{min-height:48px;font-size:15px;font-weight:700}
+.watch-select-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:6px}
+.watch-select-row button{white-space:nowrap;padding:8px 12px;font-size:14px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
-<main id="app"></main><nav id="nav"></nav>
+<main id="app"></main><div id="popupRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
@@ -104,8 +105,7 @@ const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1
 const NEW_MACHINE_MONTHS_AHEAD=2;
 const EVENT_MONTHS_AHEAD=1;
 const EVENT_END_HOUR=23;
-const DEFAULT_EVE_START='17:00';
-const DEFAULT_EVE_END='21:00';
+const DEFAULT_EVE_TIME='18:00';
 const DEFAULT_WATCHED_SHOPS=[
   'MGM小山本郷店',
   'マルハン小山千駄塚店',
@@ -456,7 +456,8 @@ const INITIAL_NEW_MACHINES=[
   {ym:'2027-02',date:'02/08',type:'パチンコ',name:'eフィーバー デッドマウント・デスプレイ',maker:'SANKYO',spec:'スマパチ / 2027年2月導入予定',tip:'2027年2月導入予定。スペック詳細とLT条件をチェック。'},
   {ym:'2027-02',date:'02/08',type:'パチンコ',name:'e 終末のワルキューレ ドデカ129ver.',maker:'タイヨーエレック',spec:'スマパチLv.2 / 約1/129（LT）',tip:'2027年2月導入予定。ドデカ129×スマパチLv.2の挙動に注目。'},
   {ym:'2027-02',date:'02/08',type:'パチンコ',name:'PA海物語3R3SP',maker:'三洋物産',spec:'P機 / 約1/99.9',tip:'2027年2月導入予定。定番甘海系として安定した稼働に期待。'},
-  {ym:'2027-02',date:'02/08',type:'パチンコ',name:'P ぐる甘!!入るんスタート×織田信奈の野望 79Ver.',maker:'高尾',spec:'P機 / 約1/79.9（LT甘デジ）',tip:'2027年2月導入予定。入るんスタート×甘デジLTの回転効率を確認。'}];
+  {ym:'2027-02',date:'02/08',type:'パチンコ',name:'P ぐる甘!!入るんスタート×織田信奈の野望 79Ver.',maker:'高尾',spec:'P機 / 約1/79.9（LT甘デジ）',tip:'2027年2月導入予定。入るんスタート×甘デジLTの回転効率を確認。'}
+];
 
 const INITIAL_SHOP_EVENTS=[
   {date:'12/14',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'BASHtv パチフェ(禅)',detail:'2026/12/14(月) スケジュール掲載'},
@@ -506,16 +507,19 @@ const normalizeMmDd=s=>{
   if(mo<1||mo>12||da<1||da>31)return '';
   return String(mo).padStart(2,'0')+'/'+String(da).padStart(2,'0');
 };
-const normalizeHhMm=(s,fallback)=>{
-  const m=String(s||'').trim().match(/^(\d{1,2}):(\d{2})$/);
-  if(!m)return fallback;
+const normalizeTimeOrEmpty=s=>{
+  const raw=String(s??'').trim();
+  if(!raw)return '';
+  const m=raw.match(/^(\d{1,2}):(\d{2})$/);
+  if(!m)return '';
   const h=Number(m[1]),min=Number(m[2]);
-  if(h<0||h>23||min<0||min>59)return fallback;
+  if(h<0||h>23||min<0||min>59)return '';
   return `${String(h).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
 };
 const hhMmToMinutes=hhmm=>{
-  const [h,min]=String(hhmm||'').split(':').map(Number);
-  if(!Number.isFinite(h)||!Number.isFinite(min))return -1;
+  const norm=normalizeTimeOrEmpty(hhmm);
+  if(!norm)return -1;
+  const [h,min]=norm.split(':').map(Number);
   return h*60+min;
 };
 const monthOffsetYm=offset=>{
@@ -725,26 +729,18 @@ const normCustomShops=rawList=>{
   return out;
 };
 
-const normShopLineup=rawList=>{
-  if(!Array.isArray(rawList))return [];
-  const out=[];
-  for(const item of rawList){
-    if(!item||typeof item!=='object')continue;
-    const shop=String(item.shop||'').trim();
-    const machine=String(item.machine||item.name||'').trim();
-    const date=normalizeMmDd(item.date)||String(item.date||'').trim();
-    const count=Math.max(1,Math.min(999,Math.round(+(cleanInt(item.count)||1))));
-    if(!shop||!machine||!date)continue;
-    out.push({
-      id:typeof item.id==='string'&&item.id.trim()?item.id.trim():uid(),
-      shop,
-      date,
-      machine,
-      count
-    });
+function resolveInitialEveTime(raw){
+  if(raw&&typeof raw.eveNotifyTime==='string'){
+    return normalizeTimeOrEmpty(raw.eveNotifyTime);
   }
-  return out;
-};
+  if(raw&&raw.eveNotifyEnabled===false){
+    return '';
+  }
+  if(raw&&typeof raw.eveNotifyStart==='string'&&raw.eveNotifyStart.trim()){
+    return normalizeTimeOrEmpty(raw.eveNotifyStart);
+  }
+  return DEFAULT_EVE_TIME;
+}
 
 let db={
   rec:[],
@@ -753,11 +749,7 @@ let db={
   presets:[...FIXED_PRESETS],
   watchedShops:[...DEFAULT_WATCHED_SHOPS],
   customShops:[],
-  shopLineup:[],
-  eveNotifyEnabled:true,
-  eveNotifyStart:DEFAULT_EVE_START,
-  eveNotifyEnd:DEFAULT_EVE_END,
-  lastEveNotifyDay:'',
+  eveNotifyTime:DEFAULT_EVE_TIME,
   fileName:'ローカル保存（pachiTrackerMobile）',
   fileTime:nowStampJp(),
   lastBackupAt:0
@@ -774,31 +766,25 @@ try{
   if(Array.isArray(raw.customShops)){
     db.customShops=raw.customShops.filter(x=>x&&typeof x.name==='string'&&x.name.trim());
   }
-  if(Array.isArray(raw.shopLineup)){
-    db.shopLineup=normShopLineup(raw.shopLineup);
-  }
-  if(typeof raw.eveNotifyEnabled==='boolean'){
-    db.eveNotifyEnabled=raw.eveNotifyEnabled;
-  }else if(raw.eveNotifyWindow==='off'){
-    db.eveNotifyEnabled=false;
-  }else{
-    db.eveNotifyEnabled=true;
-  }
-  db.eveNotifyStart=normalizeHhMm(raw.eveNotifyStart,DEFAULT_EVE_START);
-  db.eveNotifyEnd=normalizeHhMm(raw.eveNotifyEnd,DEFAULT_EVE_END);
-  db.lastEveNotifyDay=typeof raw.lastEveNotifyDay==='string'?raw.lastEveNotifyDay:'';
+  db.eveNotifyTime=resolveInitialEveTime(raw);
   db.fileName=typeof raw.fileName==='string'&&raw.fileName.trim()?raw.fileName.trim():'ローカル保存（pachiTrackerMobile）';
   db.fileTime=typeof raw.fileTime==='string'&&raw.fileTime.trim()?raw.fileTime.trim():nowStampJp();
   const rawBackupAt=+raw.lastBackupAt||0;
   db.lastBackupAt=Number.isFinite(rawBackupAt)&&rawBackupAt>0?Math.floor(rawBackupAt):0;
-}catch(e){}
+}catch(_e){}
+
+let selectedWatchPickerShop='';
+let customShopDraftName='';
+let customShopDraftDays='';
+let customShopDraftAnni='';
 
 function getAllShopDirectory(){
   return {...SHOP_DIRECTORY,...normCustomShops(db.customShops)};
 }
 
-function getAllSelectableShops(){
-  return [...new Set([...db.watchedShops,...Object.keys(getAllShopDirectory())])];
+function getAllShopNames(){
+  const dir=getAllShopDirectory();
+  return [...new Set([...Object.keys(dir),...db.watchedShops])];
 }
 
 function isWatchedShop(shopName){
@@ -824,42 +810,34 @@ function toggleWatchedShop(shopName){
   }
 }
 
-function addShopLineupEntry(shopName,dateRaw,machineName,countRaw){
-  const shop=String(shopName||'').trim();
-  const date=normalizeMmDd(dateRaw);
-  const machine=String(machineName||'').trim();
-  const count=Math.max(1,Math.min(999,Math.round(+(cleanInt(countRaw)||1))));
-  if(!shop){msg='対象店舗を選んでください。';return false;}
-  if(!date){msg='導入日は MM/DD 形式（例：12/21）で入力してください。';return false;}
-  if(!machine){msg='導入予定機種名を入力してください。';return false;}
-  if(!db.watchedShops.includes(shop))db.watchedShops.push(shop);
-  db.shopLineup=normShopLineup([
-    ...db.shopLineup.filter(x=>!(x.shop===shop&&x.date===date&&x.machine===machine)),
-    {id:uid(),shop,date,machine,count}
-  ]);
-  db.fileTime=nowStampJp();
-  save();
-  msg=`${shop}（${date}）に「${machine}：${count}台」を登録しました。`;
-  return true;
-}
-
-function removeShopLineupEntry(entryId){
-  const target=db.shopLineup.find(x=>x.id===entryId);
-  db.shopLineup=db.shopLineup.filter(x=>x.id!==entryId);
-  db.fileTime=nowStampJp();
-  save();
-  if(target){
-    msg=`${target.shop}の「${target.machine}（${target.count}台）」を削除しました。`;
+function addCustomShopFromDraft(){
+  const name=String(customShopDraftName||'').trim();
+  if(!name){
+    msg='追加する店舗名を入力してください。';
+    render();
+    return;
   }
-}
-
-function lineupForDate(mmdd,onlyWatched=true){
-  const normTarget=normalizeMmDd(mmdd)||String(mmdd||'').trim();
-  return normShopLineup(db.shopLineup).filter(x=>{
-    if((normalizeMmDd(x.date)||x.date)!==normTarget)return false;
-    if(onlyWatched&&!isWatchedShop(x.shop))return false;
-    return true;
-  });
+  const strongDays=String(customShopDraftDays||'').trim()||'店舗告知をご確認ください';
+  const anniversary=String(customShopDraftAnni||'').trim()||'公式発表をご確認ください';
+  const existingIdx=db.customShops.findIndex(x=>String(x.name||'').trim()===name);
+  const entry={name,strongDays,anniversary,area:name};
+  if(existingIdx>=0){
+    db.customShops[existingIdx]=entry;
+  }else{
+    db.customShops.push(entry);
+  }
+  if(!db.watchedShops.includes(name)){
+    db.watchedShops.push(name);
+  }
+  selectedWatchPickerShop=name;
+  customShopDraftName='';
+  customShopDraftDays='';
+  customShopDraftAnni='';
+  db.fileTime=nowStampJp();
+  save();
+  syncEvePopupState(false);
+  msg=`オリジナル店舗「${name}」を追加し、前日告知の対象に登録しました。`;
+  render();
 }
 
 function applyTheme(){
@@ -883,6 +861,7 @@ let newYmFilter='all',newTypeFilter='all',newSyncedAt='当月〜2か月先反映
 let expandedMachineKey='';
 let alertDismissedDate='';
 let eveAlertDismissedDate='';
+let popupOpen=false;
 
 let shopEvents=pruneEndedEvents([...INITIAL_SHOP_EVENTS]);
 let eventAreaFilter='all',eventRangeFilter='2m',eventOnlyWatched=false,eventSyncedAt=`栃木県全域・${eventMonthsSummaryLabel()}表示・${EVENT_END_HOUR}時以降終了削除済み`,eventLoading=false;
@@ -913,9 +892,6 @@ function renderMachineDetailCard(m){
   const key=machineKeyOf(m);
   if(expandedMachineKey!==key)return '';
   const isToday=(normalizeMmDd(m.date)||m.date)===todayMmDd();
-  const shops=getAllSelectableShops();
-  const safeId=key.replace(/[^a-zA-Z0-9_-]/g,'_');
-  const assignedList=normShopLineup(db.shopLineup).filter(x=>x.machine===m.name);
   return `<div class="shop-detail-box">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
 <b>機種詳細：${esc(m.name)}</b>
@@ -934,15 +910,6 @@ function renderMachineDetailCard(m){
 <dt>スペック</dt><dd>${esc(m.spec||'スペック確認中')}</dd>
 <dt>チェック点</dt><dd>${esc(getMachineTip(m))}</dd>
 </dl>
-<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
-<div style="font-weight:700">登録店舗の導入台数を登録</div>
-${assignedList.length?`<div class="s" style="margin-top:2px">登録済：${assignedList.map(x=>`${esc(x.shop)}（${esc(x.date)}・${x.count}台）`).join(' / ')}</div>`:''}
-<div class="two" style="margin-top:6px">
-<select id="ql_shop_${esc(safeId)}">${shops.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select>
-<input id="ql_count_${esc(safeId)}" type="number" min="1" max="999" value="4" placeholder="台数">
-</div>
-<button type="button" class="secondary" style="margin-top:6px;min-height:36px;font-size:13px" data-quicklineup-machine="${esc(m.name)}" data-quicklineup-date="${esc(m.date)}" data-quicklineup-id="${esc(safeId)}">この日付（${esc(m.date)}）で台数を登録</button>
-</div>
 <button type="button" class="primary" style="margin-top:8px;min-height:38px;font-size:13px" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">この機種を入力にセット</button>
 </div>`;
 }
@@ -1002,22 +969,6 @@ function getTomorrowAlerts(){
   const alerts=[];
   const seen=new Set();
 
-  for(const item of lineupForDate(tmMmDd,true)){
-    const key=`lineup_${item.shop}_${item.date}_${item.machine}`;
-    if(!seen.has(key)){
-      seen.add(key);
-      alerts.push({
-        kind:`新台 ${item.count}台`,
-        date:tmMmDd,
-        shop:item.shop,
-        machine:item.machine,
-        type:inferMachineType(item.machine),
-        title:`${item.machine}（${item.count}台導入予定）`,
-        detail:`明日（${tmMmDd}）導入予定・${item.count}台`
-      });
-    }
-  }
-
   for(const shopName of db.watchedShops){
     const info=dir[shopName];
     if(info?.daysPred&&info.daysPred(tmDay,tmMonth)){
@@ -1054,48 +1005,58 @@ function getTomorrowAlerts(){
   return alerts;
 }
 
-function hasValidNotifyRange(){
-  const startMin=hhMmToMinutes(db.eveNotifyStart);
-  const endMin=hhMmToMinutes(db.eveNotifyEnd);
-  return startMin>=0&&endMin>=0&&startMin<endMin;
-}
-
-function isWithinEveNotifyWindow(){
-  if(!db.eveNotifyEnabled)return false;
-  if(!hasValidNotifyRange())return false;
-  const startMin=hhMmToMinutes(db.eveNotifyStart);
-  const endMin=hhMmToMinutes(db.eveNotifyEnd);
+function hasReachedEveNotifyTime(){
+  const targetMin=hhMmToMinutes(db.eveNotifyTime);
+  if(targetMin<0)return false;
   const now=new Date();
   const curMin=now.getHours()*60+now.getMinutes();
-  return curMin>=startMin&&curMin<=endMin;
+  return curMin>=targetMin;
 }
 
-function notifyWindowLabel(){
-  return `${db.eveNotifyStart}〜${db.eveNotifyEnd}`;
-}
-
-function triggerTomorrowBrowserNotification(alerts,force=false){
-  if(!alerts.length||typeof Notification==='undefined')return false;
-  if(!db.eveNotifyEnabled)return false;
-  if(Notification.permission!=='granted')return false;
-  if(!force&&!isWithinEveNotifyWindow())return false;
-  const todayStr=ymd(new Date());
-  const sig=`${todayStr}_${alerts.map(a=>`${a.kind}:${a.shop}:${a.title}`).join('|')}`;
-  if(!force&&db.lastEveNotifyDay===sig)return false;
-  try{
-    const tmMmDd=tomorrowMmDd();
-    const body=alerts.slice(0,5).map(a=>`[${a.kind}] ${a.shop}：${a.title}`).join('\n');
-    new Notification(`【前日告知】明日（${tmMmDd}）登録店舗の予定（${alerts.length}件）`,{body});
-    db.lastEveNotifyDay=sig;
-    save();
-    return true;
-  }catch(_e){
-    return false;
+function syncEvePopupState(forceOpen=false){
+  if(forceOpen){
+    eveAlertDismissedDate='';
+    popupOpen=true;
+    return;
   }
+  if(!db.eveNotifyTime||!hasReachedEveNotifyTime()){
+    popupOpen=false;
+    return;
+  }
+  const todayStr=ymd(new Date());
+  if(eveAlertDismissedDate===todayStr){
+    popupOpen=false;
+    return;
+  }
+  popupOpen=getTomorrowAlerts().length>0;
+}
+
+function renderEvePopup(){
+  const root=$('popupRoot');
+  if(!root)return;
+  const alerts=getTomorrowAlerts();
+  if(!popupOpen||!db.eveNotifyTime||!alerts.length){
+    root.innerHTML='';
+    return;
+  }
+  const tmMmDd=tomorrowMmDd();
+  root.innerHTML=`<div class="popup-backdrop" id="evePopupBackdrop" role="dialog" aria-modal="true" aria-labelledby="evePopupTitle">
+<div class="popup-dialog">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div id="evePopupTitle" style="font-weight:700;font-size:15px">【前日通知・${esc(db.eveNotifyTime)}〜】明日（${esc(tmMmDd)}）の予定（${alerts.length}件）</div>
+<button type="button" id="closeEvePopupBtn" style="min-height:34px;padding:4px 10px;font-size:12px">閉じる</button>
+</div>
+<div style="margin-top:8px">${alerts.map(a=>`<div style="padding:7px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><span class="tag">${esc(a.kind)}</span><b>${esc(a.shop)}</b><div style="font-weight:700;margin-top:2px">${esc(a.title)}</div><div class="s">${esc(a.detail)}</div></div>
+<button type="button" data-useshop="${esc(a.shop)}" ${a.machine?`data-usemachine="${esc(a.machine)}" data-usetype="${esc(a.type||inferMachineType(a.machine))}"`:''} style="min-height:36px;padding:4px 10px;font-size:13px">入力</button>
+</div>`).join('')}</div>
+<button type="button" class="primary" id="okEvePopupBtn">確認して閉じる</button>
+</div>
+</div>`;
 }
 
 function tomorrowAlertBannerHtml(){
-  if(!db.eveNotifyEnabled)return '';
+  if(!db.eveNotifyTime||!hasReachedEveNotifyTime())return '';
   const todayStr=ymd(new Date());
   if(eveAlertDismissedDate===todayStr)return '';
   const alerts=getTomorrowAlerts();
@@ -1103,8 +1064,11 @@ function tomorrowAlertBannerHtml(){
   const tmMmDd=tomorrowMmDd();
   return `<div class="eve-banner">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-<div class="alert-title">【前日告知】明日（${esc(tmMmDd)}）登録店舗の予定（${alerts.length}件）</div>
+<div class="alert-title">【前日通知・${esc(db.eveNotifyTime)}〜】明日（${esc(tmMmDd)}）の予定（${alerts.length}件）</div>
+<div style="display:flex;gap:6px">
+<button type="button" id="openEvePopupBtn" style="min-height:34px;padding:4px 10px;font-size:12px">ポップアップ</button>
 <button type="button" id="dismissEveAlertBtn" style="min-height:34px;padding:4px 10px;font-size:12px">閉じる</button>
+</div>
 </div>
 <div style="margin-top:6px">${alerts.map(a=>`<div style="padding:5px 0;border-top:1px dashed color-mix(in srgb,var(--plus) 35%,var(--line));display:flex;justify-content:space-between;align-items:center;gap:8px">
 <div><span class="tag">${esc(a.kind)}</span><b>${esc(a.shop)}</b><div style="font-weight:700;margin-top:2px">${esc(a.title)}</div><div class="s">${esc(a.detail)}</div></div>
@@ -1203,99 +1167,41 @@ function machinesForDate(mmdd){
   return pruneBeyondTwoMonths(newMachines).filter(m=>(normalizeMmDd(m.date)||String(m.date||'').trim())===normTarget);
 }
 
-function sendBrowserReleaseAlert(mmdd,list,lineupList=[]){
-  const totalCount=list.length+lineupList.length;
-  if(!totalCount||typeof Notification==='undefined')return;
-  if(!db.eveNotifyEnabled)return;
-  if(Notification.permission==='granted'){
-    try{
-      const lines=[
-        ...lineupList.map(x=>`[登録店舗 ${x.count}台] ${x.shop}：${x.machine}`),
-        ...list.map(m=>`[${m.type}] ${m.name}`)
-      ];
-      new Notification(`本日（${mmdd}）新台導入日：全${totalCount}件`,{body:lines.join('\n')});
-    }catch(_e){}
-  }
-}
-
 function checkTodayNewMachines(forceToast=false){
   const mmdd=todayMmDd();
   const todayList=machinesForDate(mmdd);
-  const todayLineup=lineupForDate(mmdd,true);
-  if(!todayList.length&&!todayLineup.length){
+  if(!todayList.length){
     if(forceToast)msg=`本日（${mmdd}）導入予定の新台はありません。`;
     return [];
   }
-  const lineupText=todayLineup.map(x=>`${x.shop}「${x.machine}（${x.count}台）」`).join(' / ');
   const namesText=todayList.map(m=>`${m.name}（${m.type}）`).join(' / ');
-  const combined=[lineupText,namesText].filter(Boolean).join(' / ');
   if(forceToast||alertDismissedDate!==ymd(new Date())){
-    msg=`【本日${mmdd} 新台導入日】${combined}`;
-    sendBrowserReleaseAlert(mmdd,todayList,todayLineup);
+    msg=`【本日${mmdd} 新台導入日】${namesText}`;
   }
   return todayList;
 }
 
-async function setEveNotifyEnabled(enabled){
-  const nextEnabled=Boolean(enabled);
-  if(!nextEnabled){
-    db.eveNotifyEnabled=false;
-    db.fileTime=nowStampJp();
-    save();
-    msg='通知をOFFにしました。前日通知を停止しました。';
+function saveEveNotifyTime(rawVal){
+  const nextTime=normalizeTimeOrEmpty(rawVal);
+  db.eveNotifyTime=nextTime;
+  db.fileTime=nowStampJp();
+  save();
+  if(!nextTime){
+    popupOpen=false;
+    msg='前日通知時刻を未指定にしました（ポップアップ通知は停止中）。';
     render();
     return;
   }
-  db.eveNotifyEnabled=true;
-  if(typeof Notification!=='undefined'&&Notification.permission==='default'){
-    try{
-      const res=await Notification.requestPermission();
-      db.fileTime=nowStampJp();
-      save();
-      if(res==='granted'){
-        triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
-        msg=`通知をONにしました（対象時間帯：${notifyWindowLabel()}）。`;
-      }else{
-        msg=`通知をONにしました（ブラウザ通知は未許可のため画面バナーでお知らせします／対象時間帯：${notifyWindowLabel()}）。`;
-      }
-      render();
-      return;
-    }catch(_e){}
-  }
-  db.fileTime=nowStampJp();
-  save();
-  if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
-    triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
-    msg=`通知をONにしました（対象時間帯：${notifyWindowLabel()}）。`;
-  }else if(typeof Notification!=='undefined'&&Notification.permission==='denied'){
-    msg=`通知をONにしました（端末・ブラウザ側の通知がブロック中のため画面バナーでお知らせします／対象時間帯：${notifyWindowLabel()}）。`;
+  const hasAlerts=getTomorrowAlerts().length>0;
+  if(hasReachedEveNotifyTime()&&hasAlerts){
+    eveAlertDismissedDate='';
+    popupOpen=true;
+    msg=`前日通知時刻を ${nextTime} に設定しました（現在時刻を過ぎているためポップアップを表示します）。`;
   }else{
-    msg=`通知をONにしました（対象時間帯：${notifyWindowLabel()}）。`;
+    popupOpen=false;
+    msg=`前日通知時刻を ${nextTime} に設定しました。${nextTime} 以降に前日予定があるとポップアップ表示します。`;
   }
   render();
-}
-
-function applyNotifyTimeRange(startVal,endVal,announce=true){
-  const normStart=normalizeHhMm(startVal,db.eveNotifyStart);
-  const normEnd=normalizeHhMm(endVal,db.eveNotifyEnd);
-  db.eveNotifyStart=normStart;
-  db.eveNotifyEnd=normEnd;
-  db.fileTime=nowStampJp();
-  save();
-  if(!hasValidNotifyRange()){
-    if(announce){
-      msg=`開始時刻（${normStart}）は終了時刻（${normEnd}）より前に設定してください。指定範囲外のため通知は送信されません。`;
-      render();
-    }
-    return;
-  }
-  if(db.eveNotifyEnabled){
-    triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
-  }
-  if(announce){
-    msg=`前日通知の時間帯を ${normStart}〜${normEnd} に設定しました。この時間帯のみ通知します。`;
-    render();
-  }
 }
 
 const resetKoyaku=()=>{koyaku=emptyKoyaku();};
@@ -1316,7 +1222,7 @@ function save(){
     db.presets=[...FIXED_PRESETS];
     localStorage.setItem(KEY,JSON.stringify(db));
     return true;
-  }catch(e){
+  }catch(_e){
     return false;
   }
 }
@@ -1442,7 +1348,7 @@ function filteredShopEvents(){
   const base=eventRangeFilter==='2m'?pruneEndedEvents(shopEvents):sortShopEvents(dedupeEvents(shopEvents).filter(ev=>!isPastEventDate(ev)));
   return base.filter(ev=>{
     if(eventOnlyWatched&&!isWatchedShop(ev.shop))return false;
-    if(eventAreaFilter==='all')return true;
+    if(eventAreaFilter==='all'||eventAreaFilter==='none')return true;
     return eventRegionKey(ev)===eventAreaFilter;
   });
 }
@@ -1453,6 +1359,13 @@ const isPlausibleShopLine=s=>{
   if(/^\d{1,2}:\d{2}|^\d{1,2}\/\d{1,2}|^202\d/.test(t))return false;
   if(/^(抽選|開店|閉店|一覧|スケジュール|もっと見る|PR|広告|実施日|栃木県)$/i.test(t))return false;
   return true;
+};
+
+const isPlausibleMachineLine=s=>{
+  const t=String(s||'').trim();
+  if(t.length<3||t.length>45)return false;
+  if(/カレンダー|スケジュール|ページ|一覧|導入予定|スペック|メーカー|機種名|検索|もっと見る/.test(t))return false;
+  return /^(スマスロ|スマパチ|ぱちスロ|LB|PA|PLT|L[ぁ-んァ-ヶA-Za-z0-9]|e[ぁ-んァ-ヶA-Za-z0-9]|P[ぁ-んァ-ヶA-Za-z0-9])/.test(t);
 };
 
 async function fetchTextWithTimeout(url,timeoutMs=4500){
@@ -1513,7 +1426,7 @@ async function fetchLiveShopEvents(silent=false){
       if(found.length>=25)break;
     }
     if(found.length>=1){
-      parsed=pruneEndedEvents(found);
+      parsed=pruneEndedEvents([...shopEvents,...found]);
       break;
     }
   }
@@ -1528,8 +1441,9 @@ async function fetchLiveShopEvents(silent=false){
     eventSyncedAt=`${stamp}（栃木県全域・${targetMonthsLabel}・リスト維持）`;
     if(!silent)msg=`外部取得に失敗したため、栃木県全域のイベント一覧（${targetMonthsLabel}）を表示しています。`;
   }
-  triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
+  syncEvePopupState(false);
   if(tab==='event'||tab==='home')render();
+  else renderEvePopup();
 }
 
 async function fetchLiveNewMachines(silent=false){
@@ -1559,18 +1473,16 @@ async function fetchLiveNewMachines(silent=false){
       if(/^パチンコ$/.test(ln)){curType='パチンコ';continue;}
       if(/^(パチスロ|スロット|スマスロ)$/.test(ln)){curType='スロット';continue;}
       if(!isWithinTwoMonthsAhead(curYm))continue;
-      if(ln.length>=3&&ln.length<=45&&!ln.includes('カレンダー')&&!ln.includes('スケジュール')&&!ln.includes('ページ')){
-        if(/^(スマスロ|L|e|P|ぱちスロ|LB|PA|PLT)/.test(ln)&&found.length<50){
-          const inferredType=/^(e|P|PA|PLT)/.test(ln)?'パチンコ':'スロット';
-          found.push({
-            ym:curYm,
-            date:curDate,
-            type:inferredType,
-            name:ln,
-            maker:'メーカー確認中',
-            spec:'最新スケジュール自動取得'
-          });
-        }
+      if(isPlausibleMachineLine(ln)&&found.length<50){
+        const inferredType=/^(e|P|PA|PLT)/.test(ln)?'パチンコ':curType;
+        found.push({
+          ym:curYm,
+          date:curDate,
+          type:inferredType,
+          name:ln,
+          maker:'メーカー確認中',
+          spec:'最新スケジュール自動取得'
+        });
       }
     }
     if(found.length>=5){
@@ -1732,7 +1644,7 @@ function applyRestoreJsonText(t,sourceName=''){
       return true;
     }
     if(!Array.isArray(j.rec)||!j.rec.every(r=>r&&isDate(r.date)&&typeof r.name==='string'&&r.name.trim()))throw 0;
-  }catch(x){
+  }catch(_x){
     setArm('');
     msg='読み込めません。正しいバックアップJSONファイルを選んでください。';
     render();
@@ -1754,10 +1666,7 @@ function applyRestoreJsonText(t,sourceName=''){
   const nextBudget=j.budget!==undefined?Math.max(0,Math.round(+(cleanInt(j.budget)||0))):db.budget;
   const nextWatched=Array.isArray(j.watchedShops)&&j.watchedShops.length?[...new Set(j.watchedShops.map(s=>String(s||'').trim()).filter(Boolean))]:db.watchedShops;
   const nextCustom=Array.isArray(j.customShops)?j.customShops.filter(x=>x&&typeof x.name==='string'&&x.name.trim()):db.customShops;
-  const nextLineup=Array.isArray(j.shopLineup)?normShopLineup(j.shopLineup):db.shopLineup;
-  const nextEveEnabled=typeof j.eveNotifyEnabled==='boolean'?j.eveNotifyEnabled:(j.eveNotifyWindow==='off'?false:db.eveNotifyEnabled);
-  const nextEveStart=normalizeHhMm(j.eveNotifyStart,db.eveNotifyStart);
-  const nextEveEnd=normalizeHhMm(j.eveNotifyEnd,db.eveNotifyEnd);
+  const nextEveTime=resolveInitialEveTime(j);
   const nowMs=Date.now();
   const stampJp=nowStampJp();
 
@@ -1767,17 +1676,14 @@ function applyRestoreJsonText(t,sourceName=''){
     presets:[...FIXED_PRESETS],
     watchedShops:nextWatched,
     customShops:nextCustom,
-    shopLineup:nextLineup,
-    eveNotifyEnabled:nextEveEnabled,
-    eveNotifyStart:nextEveStart,
-    eveNotifyEnd:nextEveEnd,
-    lastEveNotifyDay:'',
+    eveNotifyTime:nextEveTime,
     rec:incoming,
     fileName:chosenName,
     fileTime:stampJp,
     lastBackupAt:+j.lastBackupAt>0?Math.floor(+j.lastBackupAt):nowMs
   };
   reminderDismissedUntil=0;
+  eveAlertDismissedDate='';
   applyTheme();
   lastTouched=null;
   setArm('');
@@ -1789,114 +1695,56 @@ function applyRestoreJsonText(t,sourceName=''){
 function todayReleaseBannerHtml(){
   const mmdd=todayMmDd();
   const list=machinesForDate(mmdd);
-  const lineupList=lineupForDate(mmdd,true);
-  if((!list.length&&!lineupList.length)||alertDismissedDate===ymd(new Date()))return '';
-  const totalCount=list.length+lineupList.length;
+  if(!list.length||alertDismissedDate===ymd(new Date()))return '';
   return `<div class="alert-banner">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-<div class="alert-title">本日（${esc(mmdd)}）新台導入日：全${totalCount}件</div>
+<div class="alert-title">本日（${esc(mmdd)}）新台導入日：全${list.length}件</div>
 <button type="button" id="dismissTodayAlertBtn" style="min-height:34px;padding:4px 10px;font-size:12px">閉じる</button>
 </div>
-<div style="margin-top:6px">${lineupList.map(x=>`<div style="padding:4px 0;border-top:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));display:flex;justify-content:space-between;align-items:center;gap:8px">
-<div><span class="tag">${esc(x.count)}台導入</span><b>${esc(x.shop)}</b><div class="s" style="font-weight:700;color:var(--fg)">${esc(x.machine)}（${esc(x.count)}台）</div></div>
-<button type="button" data-useshop="${esc(x.shop)}" data-usemachine="${esc(x.machine)}" data-usetype="${esc(inferMachineType(x.machine))}" style="min-height:36px;padding:4px 10px;font-size:13px">入力</button>
-</div>`).join('')}${list.map(m=>`<div style="padding:4px 0;border-top:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div style="margin-top:6px">${list.map(m=>`<div style="padding:4px 0;border-top:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));display:flex;justify-content:space-between;align-items:center;gap:8px">
 <div><span class="tag">${esc(m.type)}</span><b>${esc(m.name)}</b><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div></div>
 <button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}" style="min-height:36px;padding:4px 10px;font-size:13px">入力</button>
 </div>`).join('')}</div>
 </div>`;
 }
 
-function renderShopLineupCard(){
-  const shops=getAllSelectableShops();
-  const machineNames=[...new Set(pruneBeyondTwoMonths(newMachines).map(m=>m.name))];
-  const entries=normShopLineup(db.shopLineup).sort((a,b)=>a.date.localeCompare(b.date)||a.shop.localeCompare(b.shop,'ja'));
-  return `<div class="card">
-<div><b>登録店舗ごとの導入予定機種・台数（${entries.length}件）</b><div class="s">導入日（${esc(todayMmDd())}当日／${esc(tomorrowMmDd())}前日）になるとバナーと通知でお知らせします。</div></div>
-<label for="lineupShopSelect">対象店舗</label>
-<select id="lineupShopSelect">${shops.map(s=>`<option value="${esc(s)}">${esc(s)}${isWatchedShop(s)?'（登録済）':''}</option>`).join('')}</select>
-<div class="two">
-<div><label for="lineupDateInput">導入日（MM/DD）</label><input id="lineupDateInput" placeholder="例 12/21" value="${esc(tomorrowMmDd())}"></div>
-<div><label for="lineupCountInput">導入台数（台）</label><input id="lineupCountInput" type="number" min="1" max="999" placeholder="例 4" value="4"></div>
-</div>
-<label for="lineupMachineInput">導入予定機種名</label>
-<input id="lineupMachineInput" list="lineupMachineCandidates" placeholder="機種名を入力または下から選択">
-<datalist id="lineupMachineCandidates">${machineNames.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
-${machineNames.length?`<div class="chips">${machineNames.slice(0,5).map(n=>`<button type="button" data-picklineup-machine="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
-<button type="button" class="primary" id="addShopLineupBtn">導入予定と台数を登録</button>
-${entries.length?`<div style="margin-top:12px;border-top:1px solid var(--line)">${entries.map(x=>`<div class="row"><div><span class="tag">${esc(x.date)}</span><b>${esc(x.shop)}</b><div style="font-weight:700;margin-top:2px">${esc(x.machine)}（${esc(x.count)}台）</div></div><button type="button" class="danger" style="min-height:36px;padding:4px 10px;font-size:13px" data-dellineup="${esc(x.id)}">削除</button></div>`).join('')}</div>`:`<div class="s" style="margin-top:10px">まだ店舗ごとの導入台数は登録されていません。</div>`}
+function renderNotifySettingsCard(){
+  const timeText=db.eveNotifyTime?`通知時刻：${db.eveNotifyTime}（${hasReachedEveNotifyTime()?'表示対象時刻':'指定時刻前'}）`:'通知時刻：未指定（オフ）';
+  return `<div class="notify-box">
+<label for="eveNotifyTime" style="margin-top:0">通知時刻（空にするとオフ）</label>
+<input type="time" id="eveNotifyTime" value="${esc(db.eveNotifyTime)}">
+<div class="s" style="margin-top:6px">${esc(timeText)}</div>
+<button type="button" class="primary" id="saveNotifyTimeBtn">時刻を保存</button>
 </div>`;
 }
 
 function renderWatchedShopsCard(){
-  const dir=getAllShopDirectory();
-  const allShopNames=Object.keys(dir);
-  return `<div class="card">
-<div><b>前日告知の対象店舗（${db.watchedShops.length}店登録中）</b><div class="s">登録店舗の「明日（${esc(tomorrowMmDd())}）の新台導入台数・強い日・特定日・イベント」を前日バナー＆通知でお知らせします。</div></div>
-<div class="chips" style="margin-top:8px">${db.watchedShops.length?db.watchedShops.map(s=>`<button type="button" class="on" data-togglewatch="${esc(s)}">${esc(s)} ×</button>`).join(''):'<span class="s">まだ登録店舗がありません。下から選んで追加してください。</span>'}</div>
+  const tmMmDd=tomorrowMmDd();
+  const allShops=getAllShopNames();
+  if(!selectedWatchPickerShop||!allShops.includes(selectedWatchPickerShop)){
+    selectedWatchPickerShop=allShops[0]||'';
+  }
+  return `<div class="card" style="margin-top:8px">
+<div><b>前日告知の対象店舗（${db.watchedShops.length}店登録中）</b></div>
+<div class="s" style="margin-top:4px">登録店舗の「明日（${esc(tmMmDd)}）の強い日・特定日・イベント」を指定時刻以降にポップアップ表示します。</div>
+${db.watchedShops.length
+  ?`<div class="chips" style="margin-top:8px">${db.watchedShops.map(s=>`<button type="button" class="on" data-togglewatch="${esc(s)}" title="タップで解除">${esc(s)} ×</button>`).join('')}</div>`
+  :`<div class="s" style="margin-top:8px">まだ登録店舗がありません。下から選んで追加してください。</div>`}
 <label for="watchShopSelect">既存リストから追加・切替</label>
-<div class="two">
-<select id="watchShopSelect">${allShopNames.map(n=>`<option value="${esc(n)}">${esc(n)}${isWatchedShop(n)?'（登録中）':''}</option>`).join('')}</select>
-<button type="button" id="addSelectedWatchBtn">追加 / 解除</button>
+<div class="watch-select-row">
+<select id="watchShopSelect">${allShops.map(s=>`<option value="${esc(s)}"${s===selectedWatchPickerShop?' selected':''}>${esc(s)}${isWatchedShop(s)?'（登録中）':''}</option>`).join('')}</select>
+<button type="button" id="toggleSelectedWatchBtn">追加 / 解除</button>
 </div>
-<div class="s" style="margin-top:10px"><b>オリジナル店舗を追加</b></div>
-<label for="customShopName" style="margin-top:6px">店舗名</label>
-<input id="customShopName" placeholder="例 ○○ホール小山店">
-<div class="two">
-<div><label for="customShopDays">強い日・特定日メモ</label><input id="customShopDays" placeholder="例 毎月8日・ゾロ目"></div>
-<div><label for="customShopArea">エリア</label><input id="customShopArea" placeholder="例 小山市"></div>
+<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+<div><b>オリジナル店舗を追加</b></div>
+<label for="customShopName">店舗名</label>
+<input id="customShopName" placeholder="例 ○○ホール小山店" value="${esc(customShopDraftName)}">
+<label for="customShopDays">強い日・特定日ルール（任意）</label>
+<input id="customShopDays" placeholder="例 3のつく日・毎月15日・月日ゾロ目" value="${esc(customShopDraftDays)}">
+<label for="customShopAnni">周年・記念日（任意）</label>
+<input id="customShopAnni" placeholder="例 12月23日" value="${esc(customShopDraftAnni)}">
+<button type="button" class="primary" id="addCustomShopBtn">オリジナル店舗を追加</button>
 </div>
-<button type="button" class="secondary" id="addCustomShopBtn">店舗を追加して前日告知に登録</button>
-</div>`;
-}
-
-function renderNotifySettingsCard(){
-  const validRange=hasValidNotifyRange();
-  const inWindow=isWithinEveNotifyWindow();
-  const permLabel=typeof Notification==='undefined'
-    ?'ブラウザ通知非対応（画面表示のみ）'
-    :Notification.permission==='granted'
-      ?'ブラウザ通知：許可済み'
-      :Notification.permission==='denied'
-        ?'ブラウザ通知：ブロック中'
-        :'ブラウザ通知：未確認';
-  const statusText=!db.eveNotifyEnabled
-    ?'現在：OFF（前日通知は停止中）'
-    :!validRange
-      ?'現在：ON（時刻範囲が不正のため通知停止中）'
-      :inWindow
-        ?`現在：ON（指定時間帯 ${notifyWindowLabel()} 内・通知対象）`
-        :`現在：ON（指定時間帯 ${notifyWindowLabel()} 外のため待機中）`;
-
-  return `<div class="notify-box">
-<div class="notify-head">
-<div>
-<b>前日通知（${db.eveNotifyEnabled?'ON':'OFF'}）</b>
-<div class="s">${esc(statusText)}</div>
-</div>
-<span class="badge">${db.eveNotifyEnabled?'通知 ON':'通知 OFF'}</span>
-</div>
-<div class="notify-switch-group" role="group" aria-label="前日通知 ON/OFF">
-<button type="button" class="notify-switch-btn${db.eveNotifyEnabled?' on':''}" id="eveNotifyOnBtn" aria-pressed="${db.eveNotifyEnabled}">通知 ON</button>
-<button type="button" class="notify-switch-btn${!db.eveNotifyEnabled?' on':''}" id="eveNotifyOffBtn" aria-pressed="${!db.eveNotifyEnabled}">通知 OFF</button>
-</div>
-<div class="two" style="margin-top:10px">
-<div>
-<label for="eveStartTime" style="margin-top:0">開始時刻</label>
-<input type="time" id="eveStartTime" value="${esc(db.eveNotifyStart)}">
-</div>
-<div>
-<label for="eveEndTime" style="margin-top:0">終了時刻</label>
-<input type="time" id="eveEndTime" value="${esc(db.eveNotifyEnd)}">
-</div>
-</div>
-<div class="chips" style="margin-top:8px">
-<button type="button" data-presettime="17:00|21:00" class="${db.eveNotifyStart==='17:00'&&db.eveNotifyEnd==='21:00'?'on':''}">17:00〜21:00</button>
-<button type="button" data-presettime="18:00|22:00" class="${db.eveNotifyStart==='18:00'&&db.eveNotifyEnd==='22:00'?'on':''}">18:00〜22:00</button>
-<button type="button" data-presettime="12:00|20:00" class="${db.eveNotifyStart==='12:00'&&db.eveNotifyEnd==='20:00'?'on':''}">12:00〜20:00</button>
-</div>
-<button type="button" class="secondary" id="saveNotifyTimeBtn">時間帯を確定</button>
-<div class="s" style="margin-top:8px">${esc(permLabel)}／指定した時間帯（${esc(notifyWindowLabel())}）のみ通知し、深夜や終了時刻後は通知しません。</div>
 </div>`;
 }
 
@@ -1921,21 +1769,20 @@ return `${tomorrowAlertBannerHtml()}<div class="card">
 <button type="button" id="refreshEventBtn" ${eventLoading?'disabled':''}>${eventLoading?'更新中...':'更新'}</button>
 </div>
 <div style="margin-top:10px">
-<button type="button" class="primary${eventOnlyWatched?' on':''}" style="margin-top:0" id="toggleOnlyWatchedBtn">登録店舗のみ（${db.watchedShops.length}店）</button>
+<button type="button" class="${eventOnlyWatched?'on':''}" style="margin-top:0;width:100%" id="toggleOnlyWatchedBtn">登録店舗のみ（${db.watchedShops.length}店）</button>
 </div>
-<div class="cgrid" style="margin-top:8px">${[['all','栃木全域'],['oyama','小山市'],['kenou','宇都宮・県央'],['other','栃木・県北ほか']].map(([k,label])=>`<button type="button" class="${eventAreaFilter===k?'on':''}" data-efilter="${k}">${label}</button>`).join('')}</div>
+<div class="cgrid" style="margin-top:8px">${[['all','栃木全域'],['oyama','小山市'],['kenou','宇都宮・県央'],['other','栃木・県北ほか']].map(([k,label])=>`<button type="button" class="${!eventOnlyWatched&&eventAreaFilter===k?'on':''}" data-efilter="${k}">${label}</button>`).join('')}</div>
 </div>
 <h2>予定一覧（${rows.length}件・店名タップで店舗情報／★で前日告知登録）</h2>
 <div class="card">${rows.length?rows.map(ev=>{const key=shopKeyOf(ev);const isOpen=expandedShopKey===key;const sInfo=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);return `<div class="row"><div><span class="tag">${esc(ev.date)}</span><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${isOpen}">${esc(ev.shop)}</button>${sInfo.isWatched?'<span class="watch-badge">登録済</span>':''}${sInfo.isEventDayStrong?`<span class="strong-badge">${esc(ev.date)}強い日</span>`:''}<div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div>${renderShopDetailCard(ev)}</div><div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="${sInfo.isWatched?'on':''}" style="min-height:34px;padding:4px 8px;font-size:12px" data-togglewatch="${esc(ev.shop)}">${sInfo.isWatched?'★ 登録中':'☆ 前日'}</button><button type="button" style="min-height:36px;padding:4px 10px;font-size:13px" data-useshop="${esc(ev.shop)}">入力</button></div></div>`;}).join(''):'<div class="s">該当するイベントはありません。</div>'}</div>`},
 newtab(){
 const mmdd=todayMmDd();
 const todayRows=machinesForDate(mmdd);
-const todayLineup=lineupForDate(mmdd,true);
 const rows=filteredNewMachines();
 const curLabel=monthLabelShort(monthOffsetYm(0))+'(当月)';
 const next1Label=monthLabelShort(monthOffsetYm(1))+'(翌月)';
 const next2Label=monthLabelShort(monthOffsetYm(2))+'(2か月先)';
-const notifyStateLabel=!db.eveNotifyEnabled?'通知 OFF':`通知 ON（${notifyWindowLabel()}）`;
+const notifyStateLabel=db.eveNotifyTime?`前日通知 ${db.eveNotifyTime}〜`:'前日通知 OFF';
 return `${todayReleaseBannerHtml()}<div class="card">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
 <div><b>新台カレンダー（当月〜2か月先）</b><div class="s">${newLoading?'最新情報を自動取得中...':esc(newSyncedAt)} / ${esc(notifyStateLabel)}</div></div>
@@ -1947,8 +1794,6 @@ return `${todayReleaseBannerHtml()}<div class="card">
 <div class="cgrid" style="margin-top:10px">${[['all','2か月先まで'],['cur',curLabel],['next1',next1Label],['next2',next2Label]].map(([k,label])=>`<button type="button" class="${newYmFilter===k?'on':''}" data-nym="${k}">${esc(label)}</button>`).join('')}</div>
 <div class="three" style="margin-top:6px">${[['all','すべて'],['スロット','パチスロ'],['パチンコ','パチンコ']].map(([k,label])=>`<button type="button" class="${newTypeFilter===k?'on':''}" data-ntype="${k}">${label}</button>`).join('')}</div>
 </div>
-${todayLineup.length?`<h2>本日（${esc(mmdd)}）登録店舗の導入台数（${todayLineup.length}件）</h2>
-<div class="card">${todayLineup.map(x=>`<div class="row"><div><span class="tag">${esc(x.count)}台</span><b>${esc(x.shop)}</b><div style="font-weight:700;margin-top:2px">${esc(x.machine)}</div></div><button type="button" data-useshop="${esc(x.shop)}" data-usemachine="${esc(x.machine)}" data-usetype="${esc(inferMachineType(x.machine))}">入力</button></div>`).join('')}</div>`:''}
 <h2>本日（${esc(mmdd)}）導入の新台（${todayRows.length}機種・機種名タップで詳細）</h2>
 <div class="card">${todayRows.length?todayRows.map(m=>{const key=machineKeyOf(m);const isOpen=expandedMachineKey===key;return `<div class="row"><div><span class="tag">本日</span><b>${esc(m.type)}</b> <button type="button" class="shop-link-btn" data-mkey="${esc(key)}" aria-expanded="${isOpen}">${esc(m.name)}</button><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div>${renderMachineDetailCard(m)}</div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`;}).join(''):`<div class="s">本日（${esc(mmdd)}）導入予定の新台はありません。</div>`}</div>
 <h2>導入予定一覧（${rows.length}機種・機種名タップで詳細／入力でセット）</h2>
@@ -2005,16 +1850,13 @@ return `<div class="three">${[['all','全期間'],['thisMonth','今月'],['prevM
 <h2>曜日別</h2>${table(group(r=>wdayLabel(r.date),target).sort((a,b)=>'日月火水木金土不'.indexOf(a.k[0])-'日月火水木金土不'.indexOf(b.k[0])))}`},
 set(){return `<label>表示テーマ</label>
 <div class="three">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k,label])=>`<button type="button" class="${db.theme===k?'on':''}" data-theme="${k}">${label}</button>`).join('')}</div>
-<h2>前日通知・時間帯設定</h2>
+<h2>前日通知時刻</h2>
 ${renderNotifySettingsCard()}
-<h2>前日告知・登録店舗</h2>
 ${renderWatchedShopsCard()}
-<h2>登録店舗ごとの導入予定機種・台数</h2>
-${renderShopLineupCard()}
 <label for="budget">月の投資上限（円）</label><input id="budget" inputmode="numeric" value="${db.budget||''}"><button type="button" class="primary" id="budgetBtn">上限を保存</button>
 <h2>データ管理</h2>
 <button type="button" class="secondary danger" id="clearAllBtn">${armed==='clearAll'?'本当にすべての記録を削除する':'全データを消去'}</button>
-<div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} 件 / 登録店舗：${db.watchedShops.length} 店 / 導入台数登録：${db.shopLineup.length} 件</div></div>`}};
+<div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} 件</div></div>`}};
 
 const tabs={home:'ホーム',event:'イベ',newtab:'新台',list:'カレンダー',add:'＋ 入力',stats:'分析',set:'設定'};
 function render(){
@@ -2024,6 +1866,7 @@ const alertInfo=getBackupAlertInfo();
 const alertBannerTop=alertInfo?`<div class="backup-reminder" role="status"><div><b>保存のお知らせ</b>：${esc(alertInfo.text)}</div><div style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="primary" style="margin-top:0" id="reminderSaveBtn">保存</button><button type="button" id="dismissBackupReminderBtn">後で</button></div></div>`:'';
 $('app').innerHTML=`<div class="head"><div class="head-left"><h1>PACHI TRACKER</h1><span class="badge">${db.rec.length}件</span></div><div class="head-right"><button type="button" class="head-act primary" id="headSaveBtn">保存</button><button type="button" class="head-act${armed==='restore'&&pendingRestoreText?' on':''}" id="headLoadBtn">${esc(loadShort)}</button><button type="button" class="gear-btn" id="gearBtn" aria-label="バックアップメニュー" aria-expanded="${gearOpen}" aria-controls="gearMenu">⚙</button></div><div class="gear-popover${gearOpen?' open':''}" id="gearMenu" role="menu"><button type="button" class="primary" style="margin-top:0" id="quickSaveBackupBtn" role="menuitem">バックアップを保存</button><button type="button" id="quickLoadBackupBtn" role="menuitem">${esc(loadMenuLabel)}</button></div></div><div class="file-status">現在：<b>${esc(db.fileName)}</b> ／ 更新：<b>${esc(db.fileTime)}</b></div>${alertBannerTop}${msg?`<div class="note" role="status">${esc(msg)}</div>`:''}${views[tab]()}`;
 $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${v}</button>`).join('');
+renderEvePopup();
 preview()}
 
 function preview(){
@@ -2051,6 +1894,9 @@ document.addEventListener('input',e=>{
     if($('qItems'))$('qItems').innerHTML=rows.length?rows.map(item).join(''):'<div class="s">条件に合う記録はありません。</div>';
     return;
   }
+  if(id==='customShopName'){customShopDraftName=e.target.value;return;}
+  if(id==='customShopDays'){customShopDraftDays=e.target.value;return;}
+  if(id==='customShopAnni'){customShopDraftAnni=e.target.value;return;}
   if(tab==='add'&&form&&id in form){
     form[id]=e.target.value;
     if(id==='in'||id==='out')preview();
@@ -2063,10 +1909,16 @@ document.addEventListener('change',e=>{
     e.target.value=cleanInt(e.target.value);
     return;
   }
-  if(id==='eveStartTime'||id==='eveEndTime'){
-    const sVal=$('eveStartTime')?.value||db.eveNotifyStart;
-    const eVal=$('eveEndTime')?.value||db.eveNotifyEnd;
-    applyNotifyTimeRange(sVal,eVal,true);
+  if(id==='watchShopSelect'){
+    selectedWatchPickerShop=e.target.value;
+    return;
+  }
+  if(id==='eveNotifyTime'){
+    db.eveNotifyTime=normalizeTimeOrEmpty(e.target.value);
+    db.fileTime=nowStampJp();
+    save();
+    syncEvePopupState(false);
+    renderEvePopup();
     return;
   }
   if(tab==='add'&&form&&id in form){
@@ -2076,9 +1928,27 @@ document.addEventListener('change',e=>{
   }
 });
 
-document.addEventListener('click',async e=>{const b=e.target.closest('button');
+document.addEventListener('click',async e=>{
+if(e.target.id==='evePopupBackdrop'){
+  eveAlertDismissedDate=ymd(new Date());
+  popupOpen=false;
+  renderEvePopup();
+  return;
+}
+const b=e.target.closest('button');
 if(!b){
   if(gearOpen&&!e.target.closest('#gearMenu'))setGearOpen(false);
+  return;
+}
+if(b.id==='closeEvePopupBtn'||b.id==='okEvePopupBtn'){
+  eveAlertDismissedDate=ymd(new Date());
+  popupOpen=false;
+  renderEvePopup();
+  return;
+}
+if(b.id==='openEvePopupBtn'){
+  syncEvePopupState(true);
+  renderEvePopup();
   return;
 }
 if(b.id==='reminderSaveBtn'){
@@ -2134,84 +2004,54 @@ if(d.tab){
   if(tab==='newtab')checkTodayNewMachines(false);
   if(tab==='event'){
     shopEvents=pruneEndedEvents(shopEvents);
-    triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
+    syncEvePopupState(false);
   }
   render();scrollTo(0,0);
   if(tab==='newtab')await fetchLiveNewMachines(true);
   if(tab==='event')await fetchLiveShopEvents(true);
 }
 else if(b.id==='dismissTodayAlertBtn'){alertDismissedDate=ymd(new Date());render();}
-else if(b.id==='dismissEveAlertBtn'){eveAlertDismissedDate=ymd(new Date());render();}
-else if(b.id==='toggleOnlyWatchedBtn'){eventOnlyWatched=!eventOnlyWatched;expandedShopKey='';msg='';render();}
-else if(d.togglewatch){
-  toggleWatchedShop(d.togglewatch);
-  triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
+else if(b.id==='dismissEveAlertBtn'){eveAlertDismissedDate=ymd(new Date());popupOpen=false;render();}
+else if(b.id==='toggleOnlyWatchedBtn'){
+  eventOnlyWatched=!eventOnlyWatched;
+  eventAreaFilter=eventOnlyWatched?'none':'all';
+  expandedShopKey='';
+  msg='';
   render();
 }
-else if(b.id==='addSelectedWatchBtn'){
-  const sel=$('watchShopSelect');
-  if(sel&&sel.value){
-    toggleWatchedShop(sel.value);
-    triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
+else if(d.togglewatch){
+  toggleWatchedShop(d.togglewatch);
+  syncEvePopupState(false);
+  render();
+}
+else if(b.id==='toggleSelectedWatchBtn'){
+  const chosen=$('watchShopSelect')?.value||selectedWatchPickerShop;
+  selectedWatchPickerShop=chosen;
+  if(chosen){
+    toggleWatchedShop(chosen);
+    syncEvePopupState(false);
     render();
   }
 }
 else if(b.id==='addCustomShopBtn'){
-  const nameVal=String($('customShopName')?.value||'').trim();
-  const daysVal=String($('customShopDays')?.value||'').trim()||'店舗告知をご確認ください';
-  const areaVal=String($('customShopArea')?.value||'').trim()||'栃木県内';
-  if(!nameVal){msg='追加する店舗名を入力してください。';render();return;}
-  db.customShops=db.customShops.filter(x=>x.name!==nameVal);
-  db.customShops.push({name:nameVal,strongDays:daysVal,area:areaVal});
-  if(!db.watchedShops.includes(nameVal))db.watchedShops.push(nameVal);
-  db.fileTime=nowStampJp();
-  save();
-  msg=`「${nameVal}」を追加して前日告知に登録しました。`;
-  render();
-}
-else if(d.picklineupMachine){
-  if($('lineupMachineInput'))$('lineupMachineInput').value=d.picklineupMachine;
-}
-else if(b.id==='addShopLineupBtn'){
-  const shopVal=$('lineupShopSelect')?.value||'';
-  const dateVal=$('lineupDateInput')?.value||'';
-  const machineVal=$('lineupMachineInput')?.value||'';
-  const countVal=$('lineupCountInput')?.value||'1';
-  addShopLineupEntry(shopVal,dateVal,machineVal,countVal);
-  triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
-  render();
-}
-else if(d.dellineup){
-  removeShopLineupEntry(d.dellineup);
-  render();
-}
-else if(d.quicklineupMachine){
-  const safeId=d.quicklineupId||'';
-  const shopVal=$(`ql_shop_${safeId}`)?.value||'';
-  const countVal=$(`ql_count_${safeId}`)?.value||'1';
-  addShopLineupEntry(shopVal,d.quicklineupDate||'',d.quicklineupMachine,countVal);
-  triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
-  render();
-}
-else if(b.id==='eveNotifyOnBtn'){await setEveNotifyEnabled(true);}
-else if(b.id==='eveNotifyOffBtn'){await setEveNotifyEnabled(false);}
-else if(d.presettime){
-  const [st,en]=String(d.presettime).split('|');
-  applyNotifyTimeRange(st,en,true);
+  if($('customShopName'))customShopDraftName=$('customShopName').value;
+  if($('customShopDays'))customShopDraftDays=$('customShopDays').value;
+  if($('customShopAnni'))customShopDraftAnni=$('customShopAnni').value;
+  addCustomShopFromDraft();
 }
 else if(b.id==='saveNotifyTimeBtn'){
-  const sVal=$('eveStartTime')?.value||db.eveNotifyStart;
-  const eVal=$('eveEndTime')?.value||db.eveNotifyEnd;
-  applyNotifyTimeRange(sVal,eVal,true);
+  const val=$('eveNotifyTime')?.value??db.eveNotifyTime;
+  saveEveNotifyTime(val);
 }
 else if(b.id==='checkTodayReleaseBtn'){checkTodayNewMachines(true);render();}
-else if(d.efilter){eventAreaFilter=d.efilter;expandedShopKey='';msg='';render();}
+else if(d.efilter){eventOnlyWatched=false;eventAreaFilter=d.efilter;expandedShopKey='';msg='';render();}
 else if(d.shopkey){expandedShopKey=expandedShopKey===d.shopkey?'':d.shopkey;msg='';render();}
 else if(d.closeShop){expandedShopKey='';render();}
 else if(b.id==='refreshEventBtn'){expandedShopKey='';await fetchLiveShopEvents(false);}
 else if(d.useshop){
   edit=null;
   counterOpen=false;
+  popupOpen=false;
   expandedShopKey='';
   expandedMachineKey='';
   const mName=d.usemachine||'';
@@ -2231,6 +2071,7 @@ else if(d.closeMachine){expandedMachineKey='';render();}
 else if(d.usemachine){
   edit=null;
   counterOpen=false;
+  popupOpen=false;
   expandedMachineKey='';
   const mType=inferMachineType(d.usemachine,d.usetype||'');
   form={...blank(),type:mType,name:d.usemachine,koyaku:emptyKoyaku()};
@@ -2283,7 +2124,7 @@ else if(b.id==='applyKoyakuBtn'){
   syncFormFromDom();
   const lines=KOYAKU_ITEMS.map(it=>`・${it.label}(${it.star})：${koyaku[it.key]}回（実測 ${rateStr(koyaku[it.key],koyaku.games)}）`);
   const summary=`[子役 ${koyaku.games}G]\n`+lines.join('\n');
-  const cleanedMemo=form.memo.replace(/\n?\[子役 \d+G\][\s\S]*?(?=\n\[子役 |\s*$)/g,'').trim();
+  const cleanedMemo=form.memo.replace(/(?:^|\n)\[子役 \d+G\][\s\S]*?(?=(?:\n\[子役 \d+G\])|$)/g,'').trim();
   form.memo=cleanedMemo?`${cleanedMemo}\n${summary}`:summary;
   if($('memo')){$('memo').value=form.memo;$('memo').rows=Math.min(10,Math.max(2,form.memo.split('\n').length));}
 }
@@ -2364,9 +2205,15 @@ else if(b.id==='clearAllBtn'){
 }
 });
 
+setInterval(()=>{
+  const prevPopup=popupOpen;
+  syncEvePopupState(false);
+  if(prevPopup!==popupOpen)renderEvePopup();
+},30000);
+
 form=blank();
 checkTodayNewMachines(false);
-triggerTomorrowBrowserNotification(getTomorrowAlerts(),false);
+syncEvePopupState(false);
 render();
 if(!autoFetchedOnce){
   autoFetchedOnce=true;
