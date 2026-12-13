@@ -1,0 +1,2267 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PACHI TRACKER">
+<meta name="theme-color" content="#f2b01e">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23171a2b'/%3E%3Ccircle cx='90' cy='90' r='62' fill='none' stroke='%23f2b01e' stroke-width='8'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='72' fill='%23f2b01e'%3E777%3C/text%3E%3C/svg%3E">
+<title>PACHI TRACKER Mobile</title>
+<style>
+:root{
+  --bg:#eef0f6;--card:#fff;--fg:#171a2b;--mute:#626880;--line:#d9dce8;--accent:#f2b01e;--on:#1d1600;--plus:#1463d6;--minus:#cc2f45;
+  --num:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Zen Kaku Gothic New",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#101226;--card:#1b1e38;--fg:#eef0fb;--mute:#9ea4c4;--line:#31355a;--plus:#62a8ff;--minus:#ff6f81;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#101226;--card:#1b1e38;--fg:#eef0fb;--mute:#9ea4c4;--line:#31355a;--plus:#62a8ff;--minus:#ff6f81;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
+main{max-width:480px;margin:auto;padding-block:max(12px,env(safe-area-inset-top,0px)) calc(96px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.head{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.head-left{display:flex;align-items:center;gap:8px;min-width:0}
+.head-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.head-act{min-height:38px;padding:6px 10px;border-radius:10px;font-size:13px;font-weight:700;line-height:1;white-space:nowrap}
+h1{font:700 20px var(--num);letter-spacing:.08em;margin:0}
+.badge{background:var(--accent);color:var(--on);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.gear-btn{width:38px;height:38px;min-height:38px;padding:0;border-radius:10px;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+.gear-popover{position:absolute;top:calc(100% + 6px);right:0;z-index:40;width:240px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.22);display:none;flex-direction:column;gap:6px}
+.gear-popover.open{display:flex}
+.gear-popover button{width:100%;min-height:42px;padding:8px 12px;font-size:14px;text-align:left;border-radius:8px}
+.file-status{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 11px;margin:6px 0 10px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.file-status b{color:var(--fg)}
+.backup-reminder{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card));border-radius:10px;padding:8px 11px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+.backup-reminder button{min-height:34px;padding:4px 10px;font-size:12px;white-space:nowrap}
+h2{font-size:13px;color:var(--mute);margin:20px 0 6px}
+.card{background:var(--card);border-radius:12px;padding:14px;min-width:0}
+.big{font:700 54px/1.1 var(--num);font-variant-numeric:tabular-nums}
+.p{color:var(--plus)}.m{color:var(--minus)}.s{color:var(--mute);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.grid.two-col{grid-template-columns:repeat(2,1fr)}
+.grid b{display:block;font:600 20px var(--num);overflow-wrap:anywhere}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row>div{min-width:0;overflow-wrap:anywhere}
+.row b{font:600 20px var(--num);white-space:nowrap}
+.shop-link-btn{all:unset;cursor:pointer;display:inline;font-weight:700;font-size:15px;color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+.shop-link-btn:hover{color:var(--plus)}
+.shop-detail-box{margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 70%,var(--card));font-size:12px;line-height:1.6}
+.strong-day-box{margin-top:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.strong-badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--accent);color:var(--on);margin-left:6px}
+.watch-badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid var(--accent);color:var(--fg);margin-left:6px}
+.shop-detail-dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
+.shop-detail-dl dt{color:var(--mute);font-weight:700}
+.shop-detail-dl dd{margin:0;overflow-wrap:anywhere}
+input,textarea,select,button{font:inherit;font-size:16px;color:var(--fg);border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;min-height:46px}
+input,textarea,select{width:100%;min-width:0}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{min-height:40px;padding:6px 9px;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.on,.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+.primary{width:100%;margin-top:10px}
+.secondary{width:100%;margin-top:8px}
+.danger{border-color:var(--minus);color:var(--minus)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+input.money{font:700 30px var(--num);text-align:right}
+nav{position:fixed;inset:auto 0 0;z-index:30;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav button{flex:1;max-width:80px;border:0;border-radius:0;min-height:58px;padding:0;font-size:11px;font-weight:600;white-space:nowrap;color:var(--fg);cursor:pointer}
+nav button.on{background:var(--accent);color:var(--on);font-weight:700}
+.note{border:1px dashed var(--mute);border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:10px}
+.alert-banner{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card));border-radius:12px;padding:12px;margin-bottom:12px}
+.eve-banner{border:2px solid var(--plus);background:color-mix(in srgb,var(--plus) 10%,var(--card));border-radius:12px;padding:12px;margin-bottom:12px}
+.alert-title{font-weight:700;font-size:14px;margin-bottom:4px}
+.popup-backdrop{position:fixed;inset:0;z-index:60;background:rgba(10,12,24,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+.popup-dialog{width:100%;max-width:420px;max-height:82dvh;overflow-y:auto;background:var(--card);color:var(--fg);border:2px solid var(--plus);border-radius:14px;padding:16px;box-shadow:0 18px 42px rgba(0,0,0,.38)}
+.month{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:10px;text-align:center}
+.cal button{padding:2px 0;min-height:50px;border-radius:8px;font-size:13px;line-height:1.3}
+.cal button b{display:block;font:600 13px var(--num);min-height:17px;white-space:nowrap}
+.cal button.sel{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--card))}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cbox{border:1px solid var(--line);border-radius:10px;padding:8px;background:color-mix(in srgb,var(--card) 92%,var(--bg))}
+.cnum{font:700 24px var(--num);font-variant-numeric:tabular-nums}
+.cbtn{min-height:42px;padding:4px 8px;font-size:15px;font-weight:700}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 24%,var(--card));margin-right:6px}
+.notify-box{border:1px solid var(--line);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--card) 94%,var(--bg));margin-top:8px}
+.watch-select-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:6px}
+.watch-select-row button{white-space:nowrap;padding:8px 12px;font-size:14px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" media="print" onload="this.media='all'">
+</head>
+<body>
+<main id="app"></main><div id="popupRoot"></div><nav id="nav"></nav>
+<input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+<script>
+const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
+const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
+const NEW_MACHINE_MONTHS_AHEAD=2;
+const EVENT_MONTHS_AHEAD=1;
+const EVENT_END_HOUR=23;
+const DEFAULT_EVE_TIME='18:00';
+const DEFAULT_WATCHED_SHOPS=[
+  'MGM小山本郷店',
+  'マルハン小山千駄塚店',
+  'ライブガーデン小山粟宮スタンダード店',
+  'スーパーライブガーデン野木店'
+];
+const KOYAKU_ITEMS=[
+  {key:'weakCherry',label:'🍒 弱チェリー',star:'★'},
+  {key:'weakSuika',label:'🍉 弱スイカ',star:'★'},
+  {key:'strongSuika',label:'🍉 強スイカ',star:'★★〜★★★'},
+  {key:'chanceMe',label:'チャンス目',star:'★★★'},
+  {key:'strongCherry',label:'🍒 強チェリー',star:'★★★★'},
+  {key:'middleCherry',label:'🍒 中段チェリー',star:'★★★★★'}
+];
+const SHOP_DIRECTORY={
+  'マルハン小山千駄塚店':{
+    strongDays:'1のつく日・7のつく日・月日ゾロ目（5のつく日はジャグラー傾向）',
+    anniversary:'2009年7月16日',
+    daysPred:(d,m)=>d===1||d===5||d===7||d===11||d===15||d===17||d===21||d===25||d===27||d===31||(d===m),
+    address:'栃木県小山市大字千駄塚203-1',
+    hours:'9:00〜22:57',
+    machines:'パチンコ 480台 / パチスロ 447台',
+    parking:'店舗案内をご確認ください',
+    access:'栃木県小山市千駄塚エリア',
+    tel:'店舗案内をご確認ください',
+    note:'モバイル抽選（8:30配布）'
+  },
+  'ライブガーデン小山粟宮スタンダード店':{
+    strongDays:'7のつく日・毎月21日',
+    anniversary:'公式発表をご確認ください',
+    daysPred:d=>d===7||d===17||d===21||d===27,
+    address:'栃木県小山市粟宮915-1',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'小山市粟宮エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'スーパーライブガーデン小山喜沢店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県小山市稲葉郷1341-4',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'小山市喜沢・稲葉郷エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'MGM小山本郷店':{
+    strongDays:'6のつく日・9のつく日',
+    anniversary:'12月23日（2003年12月23日）',
+    daysPred:(d,m)=>d===6||d===9||d===16||d===19||d===26||d===29||(m===12&&d===23),
+    address:'栃木県小山市本郷町3-2590-17',
+    hours:'9:00〜22:50',
+    machines:'パチンコ 640台 / パチスロ 480台',
+    parking:'1000台',
+    access:'小山駅から徒歩10分',
+    tel:'0285-23-4516',
+    note:'小山市本郷エリア・抽選8:30'
+  },
+  '麗都横倉店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県小山市大字横倉692',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'小山市横倉エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'スーパーライブガーデン野木店':{
+    strongDays:'6のつく日・7のつく日・毎月21日',
+    anniversary:'2004年7月28日',
+    daysPred:(d,m)=>d===6||d===7||d===16||d===17||d===21||d===26||d===27||(m===7&&d===28),
+    address:'栃木県下都賀郡野木町大字野木122-6',
+    hours:'9:00〜22:45',
+    machines:'パチンコ 544台 / パチスロ 463台',
+    parking:'850台',
+    access:'野木駅から車で約10分 / 古河駅から車で約5分',
+    tel:'0280-56-2828',
+    note:'モバイル抽選（8:45配布）'
+  },
+  'ライブガーデン栃木本店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県栃木市大宮町字向原2177-7',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'栃木市大宮町エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'ビックマーチ栃木本店':{
+    strongDays:'3のつく日',
+    anniversary:'公式発表をご確認ください',
+    daysPred:d=>d===3||d===13||d===23,
+    address:'栃木県栃木市箱森町38-14',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'栃木市箱森町エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'ライブガーデン宇都宮桜店':{
+    strongDays:'1のつく日・5のつく日・毎月21日',
+    anniversary:'2020年3月28日',
+    daysPred:(d,m)=>d===1||d===5||d===11||d===15||d===21||d===25||d===31||(m===3&&d===28),
+    address:'栃木県宇都宮市桜2-2-32',
+    hours:'9:00〜22:50',
+    machines:'パチンコ 216台 / パチスロ 216台',
+    parking:'店舗案内をご確認ください',
+    access:'宇都宮市桜エリア',
+    tel:'店舗案内をご確認ください',
+    note:'抽選8:45 / 再整列8:55'
+  },
+  'ライブガーデン宇都宮野沢店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県宇都宮市野沢町601-5',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'宇都宮市野沢エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'コンサートホール今泉店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県宇都宮市中今泉1-7-1',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'宇都宮市中今泉エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'コンサートホール五代店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県宇都宮市五代3-15-21',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'宇都宮市五代エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'ALIVEテクノ店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県宇都宮市ゆいの杜8-1-57',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'宇都宮市ゆいの杜エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'パチンコプラザ ラ・カータ足利店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県足利市朝倉町256',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'足利市朝倉町エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'メルヘンワールド足利店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県足利市借宿町619',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'足利市借宿町エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'ライブガーデン佐野店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県佐野市大橋町字大木下1398-1',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'佐野市大橋町エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'ライブガーデン鹿沼グランドシティ':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県鹿沼市茂呂2491-1',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'鹿沼市茂呂エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'マルハン鹿沼店':{
+    strongDays:'7のつく日・毎月1日・11日・21日・月日ゾロ目',
+    anniversary:'12月28日',
+    daysPred:(d,m)=>d===1||d===7||d===11||d===17||d===21||d===27||(m===12&&d===28)||(d===m),
+    address:'栃木県鹿沼市茂呂923-2',
+    hours:'9:00〜22:50',
+    machines:'パチンコ 320台 / スロット 320台',
+    parking:'店舗案内をご確認ください',
+    access:'鹿沼市茂呂エリア',
+    tel:'店舗案内をご確認ください',
+    note:'モバイル抽選（入場くん）'
+  },
+  'マルハン氏家店':{
+    strongDays:'1のつく日・7のつく日・月日ゾロ目',
+    anniversary:'2009年7月16日',
+    daysPred:(d,m)=>d===1||d===7||d===11||d===17||d===21||d===27||d===31||(d===m),
+    address:'栃木県さくら市富野岡504',
+    hours:'9:00〜22:45',
+    machines:'パチンコ 440台 / スロット 232台',
+    parking:'店舗案内をご確認ください',
+    access:'さくら市氏家エリア',
+    tel:'028-681-5511',
+    note:'LINEオンライン抽選（8:45配布）'
+  },
+  'ALIVE石橋店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県下野市下古山3326-2',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'下野市石橋エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'でるでる真岡店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県真岡市寺内785-4',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'真岡市寺内エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'ニラク大田原加治屋店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県那須塩原市一区町316-7',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'那須塩原市・大田原周辺エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'ZAPP黒磯':{
+    strongDays:'12月周年月間（公式告知をご確認ください）',
+    anniversary:'12月周年月間',
+    daysPred:()=>false,
+    address:'栃木県那須塩原市豊浦南町83-77',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'那須塩原市黒磯エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  },
+  'ジャンジャンデルノザウルス今市店':{
+    strongDays:'店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    daysPred:()=>false,
+    address:'栃木県日光市芹沼宇鳥屋場1430',
+    hours:'店舗案内をご確認ください',
+    machines:'店舗案内をご確認ください',
+    parking:'店舗案内をご確認ください',
+    access:'日光市今市エリア',
+    tel:'店舗案内をご確認ください',
+    note:'店舗スケジュール・公式案内をご確認ください'
+  }
+};
+const INITIAL_NEW_MACHINES=[
+  {ym:'2026-12',date:'12/21',type:'スロット',name:'スマスロ バジリスク～甲賀忍法帖～IV',maker:'アクロス',spec:'スマスロAT / 97.8%〜114.2%',tip:'導入初週は挙動・天井条件とゾーン挙動の把握優先。'},
+  {ym:'2026-12',date:'12/21',type:'スロット',name:'スマスロ 魔女と野獣',maker:'オレンジ',spec:'スマスロAT / 97.9%〜113.7%',tip:'リセット有無と初当たり契機・弱レア役からの前兆に注目。'},
+  {ym:'2026-12',date:'12/21',type:'スロット',name:'Lブルーリフレクション帝',maker:'オリンピア',spec:'スマスロAT / 97.8%〜110.6%',tip:'朝イチの短縮・示唆演出とCZ突入率をチェック。'},
+  {ym:'2026-12',date:'12/21',type:'パチンコ',name:'e牙狼13 ハガネを継ぐ者',maker:'サンセイR&D',spec:'スマパチ / 約1/437（LT）',tip:'LT突入契機・RUSH継続率・へそ賞球と回転率を確認。'},
+  {ym:'2026-12',date:'12/21',type:'パチンコ',name:'e ゴジラ対エヴァンゲリオン ~WIND BURST~',maker:'ビスティ',spec:'スマパチ / 約1/399.9（LT）',tip:'高出玉・LT性能タイプ。ボーダーと釘調整の安定性を重視。'},
+  {ym:'2026-12',date:'12/21',type:'パチンコ',name:'e ソードアート・オンライン ファントム・バレット',maker:'京楽',spec:'スマパチ / 約1/229〜約1/189',tip:'通常大当たり確率とRUSH・LT突入配分のバランスを確認。'},
+  {ym:'2026-12',date:'12/21',type:'パチンコ',name:'eいせれべ 逆転劇への道ver.',maker:'藤商事',spec:'スマパチ / 約1/399（LT）',tip:'LT突入時の出玉力と通常時の投資スピードを管理。'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'押忍! 番長番付',maker:'パオン・ディーピー',spec:'スマスロAT / 97.6%〜114.0%',tip:'設定別のAT初当たり・モード移行・終了画面示唆を確認。'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'スマスロ 快盗天使ツインエンジェル2',maker:'サミー',spec:'スマスロART / 97.9%〜110.8%',tip:'ボーナス＋ART挙動とレア役確率・設定示唆をチェック。'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'スマスロゼーガペインETR',maker:'山佐ネクスト',spec:'スマスロAT / 97.5%〜112.5%',tip:'CZ突入率と規定ゲーム数・ポイント到達時の挙動を確認。'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'L アサルトリリィ',maker:'スパイキー',spec:'スマスロAT / 97.5%〜112.5%',tip:'初当たり軽さとAT中の上乗せ・引き戻し契機を把握。'},
+  {ym:'2026-12',date:'12/07',type:'スロット',name:'L アカマター',maker:'オーイズミ',spec:'スマスロAT / 97.2%〜112.5%',tip:'出玉波が荒れやすいため撤退ラインと投資上限を事前に設定。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'eミリオンゴッド‐天空の雷撃‐',maker:'メーシー',spec:'スマパチ / 1/259.0（LT）',tip:'ミドル軽めの初当たりからLTを目指す設計。釘状態を確認。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'e花の慶次~雲のかなたに',maker:'ニューギン',spec:'スマパチ / 約1/399.9（LT）',tip:'出玉性能重視タイプ。持ち玉比率と回転率を重視。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'e シャングリラ・フロンティア',maker:'サミー',spec:'スマパチ / 約1/399.9（LT）',tip:'RUSH・LT突入条件と右打ち中の出玉スピードを確認。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'e大海物語5スペシャル 319遊タイムver.',maker:'三洋物産',spec:'スマパチ / 約1/319.6（遊タイム）',tip:'遊タイム狙い・回転率重視の堅実立ち回り向け。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'P大海物語4スペシャル BLACK PLUS',maker:'三洋物産',spec:'P機 / 約1/199.8',tip:'ライトミドル海系。通常時の回転ムラと止め打ち効果を確認。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'P大海物語5スペシャル 赤セルver.',maker:'三洋物産',spec:'P機 / 約1/319.6（遊タイム）',tip:'遊タイム到達回転数とハマリ台・回転率のバランスを確認。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'eFダンベル何キロ持てる? 2 77ver.',maker:'SANKYO',spec:'スマパチ / 約1/77.4',tip:'甘デジ帯のスマパチ。初当たり回転数と連チャン契機を確認。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'eF BASTARD!! ‐暗黒の破壊神‐ Light ver.',maker:'SANKYO',spec:'スマパチ / 約1/99.9',tip:'ライト帯。単発・連チャン後の引き戻しや演出法則を確認。'},
+  {ym:'2026-12',date:'12/07',type:'パチンコ',name:'e女神のカフェテラス ヒロインs コレクション',maker:'JFJ',spec:'スマパチ / 1/39（LT）',tip:'超軽めの初当たりからLTを狙うタイプ。深追い禁物。'},
+  {ym:'2027-01',date:'01/25',type:'スロット',name:'ぱちスロ ウマ娘 プリティーダービー',maker:'京楽',spec:'スマスロ',tip:'導入予定機種。周期・育成・AT突入条件をチェック。'},
+  {ym:'2027-01',date:'01/25',type:'スロット',name:'Lパチスロ もののがたり',maker:'SANKYO',spec:'スマスロ / 97.7%〜114.9%',tip:'導入予定機種。機械割上限が高めのため高設定挙動に注目。'},
+  {ym:'2027-01',date:'01/25',type:'スロット',name:'スマスロ シャカラッシュ',maker:'マルホン',spec:'スマスロ / 97.7%〜112.3%',tip:'導入予定機種。初当たり確率と出玉契機を確認。'},
+  {ym:'2027-01',date:'01/25',type:'パチンコ',name:'e麻雀物語V ~天命~',maker:'平和',spec:'スマパチ / 1/179.8（LT）',tip:'導入予定機種。ライトミドル帯のLT性能と回転率を確認。'},
+  {ym:'2027-01',date:'01/25',type:'パチンコ',name:'e義風堂々!!〜兼続と慶次〜4',maker:'ニューギン',spec:'スマパチ（LT）',tip:'導入予定機種。慶次シリーズのLT仕様・出玉配分に注目。'},
+  {ym:'2027-01',date:'01/12',type:'スロット',name:'スマスロモンキーターンRED',maker:'セブンリーグ',spec:'スマスロAT / 97.9%〜113.2%',tip:'導入予定機種。周期・優出・AT性能と設定差を確認。'},
+  {ym:'2027-01',date:'01/12',type:'スロット',name:'Lガールズ&パンツァー',maker:'オリンピア',spec:'スマスロAT / 97.9%〜114.9%',tip:'導入予定機種。戦車道バトル・CZ・設定示唆に注目。'},
+  {ym:'2027-01',date:'01/12',type:'スロット',name:'スマスロ 緋弾のアリア ~緋緋神降臨~',maker:'オレンジ',spec:'スマスロAT / 97.9%〜113.2%',tip:'導入予定機種。初当たり契機と上乗せ・特化ゾーンを確認。'},
+  {ym:'2027-01',date:'01/12',type:'スロット',name:'パチスロ ライザのアトリエ 常闇の女王と秘密の隠れ家',maker:'北電子',spec:'スマスロAT',tip:'導入予定機種。調合・アイテム・AT突入契機をチェック。'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'e 北斗の拳 激闘',maker:'サミー',spec:'スマパチ / 約1/256（LT）',tip:'導入予定機種。ミドル軽めの北斗LT仕様に注目。'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'eF戦姫絶唱シンフォギア5 超デカ×スマートスタート',maker:'SANKYO',spec:'スマパチ / 約1/319（LT）',tip:'導入予定機種。超デカスタート×スマパチLTの回転効率を確認。'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'e天才バカボン~SUPER神SPEC~',maker:'D-light',spec:'スマパチ / 約1/348.6（LT）',tip:'導入予定機種。出玉スピードとLT突入・継続率に注目。'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'eオーバーロード2',maker:'サンセイR&D',spec:'スマパチ / 約1/813.9（LT）',tip:'導入予定機種。超特化スペックのため資金管理を徹底。'},
+  {ym:'2027-01',date:'01/12',type:'パチンコ',name:'PLT世界でいちばん強くなりたい! 2 99悶STAR Ver.',maker:'サンセイR&D',spec:'P機 / 1/99.9（LT）',tip:'導入予定機種。甘デジ×LTのバランスと回転率を確認。'},
+  {ym:'2027-01',date:'01/04',type:'パチンコ',name:'eアクダマドライブ79ver.',maker:'三洋物産',spec:'スマパチ / 1/79.9',tip:'導入予定機種。甘デジ帯の初当たり軽さとRUSH突入を確認。'},
+  {ym:'2027-02',date:'02/08',type:'スロット',name:'スマスロ 戦国†恋姫2',maker:'オレンジ',spec:'スマスロ / 機械割 100.5%〜110.1%',tip:'2月上旬導入予定。機械割下限100.5%表記の扱いに注目。'},
+  {ym:'2027-02',date:'02/08',type:'スロット',name:'スマスロプレイボーイ Trigger Edition',maker:'山佐ネクスト',spec:'スマスロ / 2月上旬導入予定',tip:'2月上旬導入予定。トリガー仕様・AT挙動を確認。'},
+  {ym:'2027-02',date:'02/08',type:'スロット',name:'LBパチスロ閃乱カグラ Burst Tension.',maker:'オーイズミ',spec:'スマスロ / ボーナストリガー',tip:'2月上旬導入予定。BT（ボーナストリガー）の連チャン性能に注目。'},
+  {ym:'2027-02',date:'02/08',type:'スロット',name:'Lパチスロ 蒼穹のファフナー EXODUS BT ver.',maker:'SANKYO',spec:'スマスロ / ボーナストリガー',tip:'2月上旬導入予定。BT搭載機としてのゲーム性と出玉波を確認。'},
+  {ym:'2027-02',date:'02/08',type:'スロット',name:'スマート沖スロ デカハナ',maker:'パイオニア',spec:'スマスロ / ボーナストリガー',tip:'2月上旬導入予定。沖スロ系×BTの告知・連チャン仕様に注目。'},
+  {ym:'2027-02',date:'02/08',type:'スロット',name:'A-SLOT+ 開運JAPAN BT.',maker:'サミー',spec:'スマスロ / ボーナストリガー',tip:'2月上旬導入予定。A-SLOT+×BTのボーナス設計を確認。'},
+  {ym:'2027-02',date:'02/08',type:'パチンコ',name:'eフィーバー デッドマウント・デスプレイ',maker:'SANKYO',spec:'スマパチ / 2027年2月導入予定',tip:'2027年2月導入予定。スペック詳細とLT条件をチェック。'},
+  {ym:'2027-02',date:'02/08',type:'パチンコ',name:'e 終末のワルキューレ ドデカ129ver.',maker:'タイヨーエレック',spec:'スマパチLv.2 / 約1/129（LT）',tip:'2027年2月導入予定。ドデカ129×スマパチLv.2の挙動に注目。'},
+  {ym:'2027-02',date:'02/08',type:'パチンコ',name:'PA海物語3R3SP',maker:'三洋物産',spec:'P機 / 約1/99.9',tip:'2027年2月導入予定。定番甘海系として安定した稼働に期待。'},
+  {ym:'2027-02',date:'02/08',type:'パチンコ',name:'P ぐる甘!!入るんスタート×織田信奈の野望 79Ver.',maker:'高尾',spec:'P機 / 約1/79.9（LT甘デジ）',tip:'2027年2月導入予定。入るんスタート×甘デジLTの回転効率を確認。'}
+];
+
+const INITIAL_SHOP_EVENTS=[
+  {date:'12/14',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'BASHtv パチフェ(禅)',detail:'2026/12/14(月) スケジュール掲載'},
+  {date:'12/15',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'BASHtv スロフェ(律,輝)',detail:'2026/12/15(火) 抽選8:30〜 / 9:00開店'},
+  {date:'12/15',shop:'ニラク大田原加治屋店',area:'大田原市',title:'ぱちタウンコレクション',detail:'2026/12/15(火) 09:00〜23:00'},
+  {date:'12/16',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'フェスメディアX ニャンバーワン2nd',detail:'2026/12/16(水) スケジュール掲載'},
+  {date:'12/16',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'フェスメディアX ナインピース',detail:'2026/12/16(水) 栃木・県南エリア'},
+  {date:'12/17',shop:'マルハン鹿沼店',area:'鹿沼市茂呂',title:'フェスメディアX キングニャンバーワン2nd',detail:'2026/12/17(木) 栃木県スケジュール掲載'},
+  {date:'12/17',shop:'マルハン氏家店',area:'さくら市富野岡',title:'BASHtv スロフェ(律),パチフェ(禅)',detail:'2026/12/17(木) 栃木県スケジュール掲載'},
+  {date:'12/19',shop:'ライブガーデン小山粟宮スタンダード店',area:'小山市粟宮',title:'ぱちおび的来店遊技（ゲスト：カブトムシゆかり）',detail:'2026/12/19(土) 来店予定'},
+  {date:'12/19',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'るいべえ実践来店',detail:'2026/12/19(土) スケジュール掲載'},
+  {date:'12/19',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'ぱちおび的来店遊技（ゲスト：あいちゃん）',detail:'2026/12/19(土) 来店予定'},
+  {date:'12/21',shop:'ライブガーデン小山粟宮スタンダード店',area:'小山市粟宮',title:'ぱちおび的来店遊技（ゲスト：神谷玲子）',detail:'2026/12/21(月) 来店予定'},
+  {date:'12/25',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'スロレポ煌（カワサキカオリ）',detail:'2026/12/25(金) スケジュール掲載'},
+  {date:'12/26',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'ぱちおび的来店遊技（ゲスト：成田ゆうこ）',detail:'2026/12/26(土) 来店予定'},
+  {date:'12/27',shop:'ニラク大田原加治屋店',area:'大田原市',title:'1GAME TV生配信（あおい）',detail:'2026/12/27(日) スケジュール掲載'},
+  {date:'01/07',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'1月スケジュール取材予定',detail:'2027/01/07(木) 翌月スケジュール掲載'},
+  {date:'01/17',shop:'MGM小山本郷店',area:'小山市本郷町',title:'1月来店取材予定',detail:'2027/01/17(日) 翌月スケジュール掲載'}
+];
+
+const $=id=>document.getElementById(id);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nowStampJp=()=>{
+  const now=new Date();
+  return `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+};
+const nowStampFile=()=>{
+  const now=new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}-${String(now.getMinutes()).padStart(2,'0')}`;
+};
+const todayMmDd=()=>{
+  const now=new Date();
+  return String(now.getMonth()+1).padStart(2,'0')+'/'+String(now.getDate()).padStart(2,'0');
+};
+const tomorrowDateObj=()=>{
+  const now=new Date();
+  return new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+};
+const tomorrowMmDd=()=>{
+  const tm=tomorrowDateObj();
+  return String(tm.getMonth()+1).padStart(2,'0')+'/'+String(tm.getDate()).padStart(2,'0');
+};
+const normalizeMmDd=s=>{
+  const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  if(!m)return '';
+  const mo=Number(m[1]),da=Number(m[2]);
+  if(mo<1||mo>12||da<1||da>31)return '';
+  return String(mo).padStart(2,'0')+'/'+String(da).padStart(2,'0');
+};
+const normalizeTimeOrEmpty=s=>{
+  const raw=String(s??'').trim();
+  if(!raw)return '';
+  const m=raw.match(/^(\d{1,2}):(\d{2})$/);
+  if(!m)return '';
+  const h=Number(m[1]),min=Number(m[2]);
+  if(h<0||h>23||min<0||min>59)return '';
+  return `${String(h).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
+};
+const hhMmToMinutes=hhmm=>{
+  const norm=normalizeTimeOrEmpty(hhmm);
+  if(!norm)return -1;
+  const [h,min]=norm.split(':').map(Number);
+  return h*60+min;
+};
+const monthOffsetYm=offset=>{
+  const now=new Date();
+  return ymd(new Date(now.getFullYear(),now.getMonth()+offset,1)).slice(0,7);
+};
+const allowedEventYms=()=>{
+  const list=[];
+  for(let i=0;i<=EVENT_MONTHS_AHEAD;i++)list.push(monthOffsetYm(i));
+  return list;
+};
+const eventMonthsSummaryLabel=()=>{
+  const curM=Number(monthOffsetYm(0).split('-')[1]);
+  const nextM=Number(monthOffsetYm(1).split('-')[1]);
+  return `${curM}月と${nextM}月`;
+};
+const resolveEventDate=ev=>{
+  const mmdd=normalizeMmDd(ev?.date);
+  if(!mmdd)return null;
+  const [evM,evD]=mmdd.split('/').map(Number);
+
+  const ymMatch=String(ev?.detail||'').match(/(202\d)[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if(ymMatch){
+    const dt=new Date(Number(ymMatch[1]),Number(ymMatch[2])-1,Number(ymMatch[3]));
+    return Number.isNaN(dt.getTime())?null:dt;
+  }
+
+  const now=new Date();
+  const curY=now.getFullYear();
+  const curM=now.getMonth()+1;
+  let evY=curY;
+  if(curM===12&&evM===1)evY=curY+1;
+  else if(curM===1&&evM===12)evY=curY-1;
+
+  const dt=new Date(evY,evM-1,evD);
+  return Number.isNaN(dt.getTime())?null:dt;
+};
+const resolveEventYm=ev=>{
+  const evDt=resolveEventDate(ev);
+  if(evDt)return ymd(evDt).slice(0,7);
+  const mmdd=normalizeMmDd(ev?.date);
+  if(!mmdd)return '';
+  const evM=mmdd.split('/')[0];
+  return allowedEventYms().find(ym=>ym.slice(5,7)===evM)||'';
+};
+const isPastEventDate=ev=>{
+  const evDt=resolveEventDate(ev);
+  if(!evDt)return false;
+  const now=new Date();
+  const todayDt=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(evDt<todayDt)return true;
+  if(evDt.getTime()===todayDt.getTime()){
+    const h=now.getHours(),min=now.getMinutes();
+    return h>EVENT_END_HOUR||(h===EVENT_END_HOUR&&min>0);
+  }
+  return false;
+};
+const isOutsideEventWindow=ev=>{
+  const evYm=resolveEventYm(ev);
+  if(!evYm)return false;
+  return !allowedEventYms().includes(evYm);
+};
+const dedupeEvents=list=>{
+  const seen=new Set();
+  const out=[];
+  for(const ev of list){
+    const normDate=normalizeMmDd(ev?.date)||String(ev?.date||'').trim();
+    const shop=String(ev?.shop||'').trim();
+    const title=String(ev?.title||'').trim();
+    if(!shop||!title)continue;
+    const item={...ev,date:normDate,shop,title};
+    const key=`${item.date}_${item.shop}_${item.title}`;
+    if(seen.has(key))continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+};
+const sortShopEvents=list=>[...list].sort((a,b)=>{
+  const ymA=resolveEventYm(a)||'9999-99';
+  const ymB=resolveEventYm(b)||'9999-99';
+  if(ymA!==ymB)return ymA.localeCompare(ymB);
+  const dA=normalizeMmDd(a.date)||'99/99';
+  const dB=normalizeMmDd(b.date)||'99/99';
+  if(dA!==dB)return dA.localeCompare(dB);
+  return String(a.shop||'').localeCompare(String(b.shop||''),'ja');
+});
+const pruneEndedEvents=list=>sortShopEvents(dedupeEvents(list).filter(ev=>!isPastEventDate(ev)&&!isOutsideEventWindow(ev)));
+const dayOffsetYmd=offset=>{
+  const now=new Date();
+  return ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset));
+};
+const allowedNewMachineYms=()=>{
+  const list=[];
+  for(let i=0;i<=NEW_MACHINE_MONTHS_AHEAD;i++)list.push(monthOffsetYm(i));
+  return list;
+};
+const isWithinTwoMonthsAhead=ym=>allowedNewMachineYms().includes(String(ym||'').trim());
+const dedupeNewMachines=list=>{
+  const seen=new Set();
+  const out=[];
+  for(const m of list){
+    const ym=String(m?.ym||'').trim();
+    const date=normalizeMmDd(m?.date)||String(m?.date||'').trim();
+    const type=m?.type==='パチンコ'?'パチンコ':'スロット';
+    const name=String(m?.name||'').trim();
+    if(!name)continue;
+    const key=`${ym}_${date}_${type}_${name}`;
+    if(seen.has(key))continue;
+    seen.add(key);
+    out.push({...m,ym,date,type,name});
+  }
+  return out;
+};
+const pruneBeyondTwoMonths=list=>dedupeNewMachines(list).filter(m=>isWithinTwoMonthsAhead(m.ym));
+const shiftYm=(ym,delta)=>{
+  const [y,m]=ym.split('-').map(Number);
+  return ymd(new Date(y,m-1+delta,1)).slice(0,7);
+};
+const isDate=s=>{
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+  const [y,m,day]=s.split('-').map(Number);
+  const dt=new Date(y,m-1,day);
+  return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===day;
+};
+const wdayLabel=dateStr=>{
+  const m=String(dateStr||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m)return '不明';
+  const dt=new Date(+m[1],+m[2]-1,+m[3]);
+  return Number.isNaN(dt.getTime())?'不明':'日月火水木金土'[dt.getDay()]+'曜日';
+};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cleanInt=s=>String(s??'').normalize('NFKC').replace(/[^\d]/g,'').replace(/^0+(?=\d)/,'');
+const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';
+const pl=n=>`<span class="${n>0?'p':n<0?'m':''}">${n>0?'+':''}${yen(n)}</span>`;
+const diff=r=>r.out-r.in, sum=(a,f)=>a.reduce((t,r)=>t+f(r),0);
+const uid=()=>'r_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+
+const emptyKoyaku=()=>({weakCherry:0,weakSuika:0,strongSuika:0,chanceMe:0,strongCherry:0,middleCherry:0,games:0});
+const normKoyaku=k=>{
+  const base=emptyKoyaku();
+  if(!k||typeof k!=='object')return base;
+  for(const key of Object.keys(base)){
+    base[key]=Math.max(0,Math.round(+k[key]||0));
+  }
+  return base;
+};
+
+let seqCounter=1;
+const normRec=(r,i=0)=>{
+  const rawSeq=+r?.seq;
+  const seq=Number.isFinite(rawSeq)&&rawSeq>0?Math.floor(rawSeq):seqCounter++;
+  if(seq>=seqCounter)seqCounter=seq+1;
+  const startCountRaw=r?.startCount;
+  const startCount=startCountRaw===''||startCountRaw===undefined||startCountRaw===null?0:Math.max(0,Math.round(+(cleanInt(startCountRaw)||0)));
+  return {
+    id:typeof r?.id==='string'&&r.id.trim()?r.id.trim():uid()+'_'+i,
+    seq,
+    date:isDate(r?.date)?r.date:ymd(new Date()),
+    type:r?.type==='パチンコ'?'パチンコ':'スロット',
+    name:String(r?.name??'').trim()||'名称未設定',
+    machineNo:String(r?.machineNo??'').normalize('NFKC').trim(),
+    startCount,
+    shop:String(r?.shop??'').trim(),
+    in:Math.max(0,Math.round(+(cleanInt(r?.in)||0))),
+    out:Math.max(0,Math.round(+(cleanInt(r?.out)||0))),
+    memo:String(r?.memo??''),
+    koyaku:normKoyaku(r?.koyaku)
+  };
+};
+
+function parseDaysPredFromText(text){
+  const s=String(text||'');
+  const digits=[...s.matchAll(/([1-9])のつく日/g)].map(m=>Number(m[1]));
+  const monthlyDays=[...s.matchAll(/毎月([1-9]|[12]\d|3[01])日/g)].map(m=>Number(m[1]));
+  const zoro=s.includes('ゾロ目');
+  if(!digits.length&&!monthlyDays.length&&!zoro)return ()=>false;
+  return (d,m)=>{
+    if(zoro&&d===m)return true;
+    if(monthlyDays.includes(d))return true;
+    if(digits.some(n=>String(d).endsWith(String(n))))return true;
+    return false;
+  };
+}
+
+const normCustomShops=rawList=>{
+  if(!Array.isArray(rawList))return {};
+  const out={};
+  for(const item of rawList){
+    if(!item||typeof item!=='object')continue;
+    const name=String(item.name||'').trim();
+    if(!name)continue;
+    const strongDays=String(item.strongDays||'店舗告知をご確認ください').trim()||'店舗告知をご確認ください';
+    out[name]={
+      strongDays,
+      anniversary:String(item.anniversary||'公式発表をご確認ください').trim()||'公式発表をご確認ください',
+      daysPred:parseDaysPredFromText(strongDays),
+      address:String(item.address||'登録店舗（手動追加）').trim(),
+      hours:String(item.hours||'店舗案内をご確認ください').trim(),
+      machines:String(item.machines||'店舗案内をご確認ください').trim(),
+      parking:String(item.parking||'店舗案内をご確認ください').trim(),
+      access:String(item.area||item.access||name).trim(),
+      tel:'—',
+      note:'自分で登録した店舗ルール'
+    };
+  }
+  return out;
+};
+
+function resolveInitialEveTime(raw){
+  if(raw&&typeof raw.eveNotifyTime==='string'){
+    return normalizeTimeOrEmpty(raw.eveNotifyTime);
+  }
+  if(raw&&raw.eveNotifyEnabled===false){
+    return '';
+  }
+  if(raw&&typeof raw.eveNotifyStart==='string'&&raw.eveNotifyStart.trim()){
+    return normalizeTimeOrEmpty(raw.eveNotifyStart);
+  }
+  return DEFAULT_EVE_TIME;
+}
+
+let db={
+  rec:[],
+  budget:0,
+  theme:'auto',
+  presets:[...FIXED_PRESETS],
+  watchedShops:[...DEFAULT_WATCHED_SHOPS],
+  customShops:[],
+  eveNotifyTime:DEFAULT_EVE_TIME,
+  fileName:'ローカル保存（pachiTrackerMobile）',
+  fileTime:nowStampJp(),
+  lastBackupAt:0
+};
+try{
+  const raw=JSON.parse(localStorage.getItem(KEY))||{};
+  db.budget=Math.max(0,Math.round(+(cleanInt(raw.budget)||0)));
+  db.theme=['auto','light','dark'].includes(raw.theme)?raw.theme:'auto';
+  db.presets=[...FIXED_PRESETS];
+  if(Array.isArray(raw.rec))db.rec=raw.rec.map((r,i)=>normRec(r,i));
+  if(Array.isArray(raw.watchedShops)){
+    db.watchedShops=[...new Set(raw.watchedShops.map(s=>String(s||'').trim()).filter(Boolean))];
+  }
+  if(Array.isArray(raw.customShops)){
+    db.customShops=raw.customShops.filter(x=>x&&typeof x.name==='string'&&x.name.trim());
+  }
+  db.eveNotifyTime=resolveInitialEveTime(raw);
+  db.fileName=typeof raw.fileName==='string'&&raw.fileName.trim()?raw.fileName.trim():'ローカル保存（pachiTrackerMobile）';
+  db.fileTime=typeof raw.fileTime==='string'&&raw.fileTime.trim()?raw.fileTime.trim():nowStampJp();
+  const rawBackupAt=+raw.lastBackupAt||0;
+  db.lastBackupAt=Number.isFinite(rawBackupAt)&&rawBackupAt>0?Math.floor(rawBackupAt):0;
+}catch(_e){}
+
+let selectedWatchPickerShop='';
+let customShopDraftName='';
+let customShopDraftDays='';
+let customShopDraftAnni='';
+
+function getAllShopDirectory(){
+  return {...SHOP_DIRECTORY,...normCustomShops(db.customShops)};
+}
+
+function getAllShopNames(){
+  const dir=getAllShopDirectory();
+  return [...new Set([...Object.keys(dir),...db.watchedShops])];
+}
+
+function isCustomShopName(shopName){
+  const target=String(shopName||'').trim();
+  if(!target)return false;
+  return db.customShops.some(x=>String(x?.name||'').trim()===target);
+}
+
+function deleteCustomShopByName(shopName){
+  const target=String(shopName||'').trim();
+  if(!target||!isCustomShopName(target))return false;
+  db.customShops=db.customShops.filter(x=>String(x?.name||'').trim()!==target);
+  db.watchedShops=db.watchedShops.filter(s=>s!==target);
+  if(expandedShopKey.includes(`_${target}_`))expandedShopKey='';
+  const remaining=getAllShopNames();
+  selectedWatchPickerShop=remaining[0]||'';
+  db.fileTime=nowStampJp();
+  save();
+  syncEvePopupState(false);
+  msg=`オリジナル店舗「${target}」を選択画面・登録一覧から削除しました。`;
+  return true;
+}
+
+function isWatchedShop(shopName){
+  return db.watchedShops.includes(String(shopName||'').trim());
+}
+
+function toggleWatchedShop(shopName){
+  const target=String(shopName||'').trim();
+  if(!target)return false;
+  const idx=db.watchedShops.indexOf(target);
+  if(idx>=0){
+    db.watchedShops.splice(idx,1);
+    db.fileTime=nowStampJp();
+    save();
+    msg=`「${target}」を前日告知の対象店舗から外しました。`;
+    return false;
+  }else{
+    db.watchedShops.push(target);
+    db.fileTime=nowStampJp();
+    save();
+    msg=`「${target}」を前日告知の対象店舗に登録しました。`;
+    return true;
+  }
+}
+
+function addCustomShopFromDraft(){
+  const name=String(customShopDraftName||'').trim();
+  if(!name){
+    msg='追加する店舗名を入力してください。';
+    render();
+    return;
+  }
+  const strongDays=String(customShopDraftDays||'').trim()||'店舗告知をご確認ください';
+  const anniversary=String(customShopDraftAnni||'').trim()||'公式発表をご確認ください';
+  const existingIdx=db.customShops.findIndex(x=>String(x.name||'').trim()===name);
+  const entry={name,strongDays,anniversary,area:name};
+  if(existingIdx>=0){
+    db.customShops[existingIdx]=entry;
+  }else{
+    db.customShops.push(entry);
+  }
+  if(!db.watchedShops.includes(name)){
+    db.watchedShops.push(name);
+  }
+  selectedWatchPickerShop=name;
+  customShopDraftName='';
+  customShopDraftDays='';
+  customShopDraftAnni='';
+  if(armed==='delCustomShop')setArm('');
+  db.fileTime=nowStampJp();
+  save();
+  syncEvePopupState(false);
+  msg=`オリジナル店舗「${name}」を追加し、前日告知の対象に登録しました。`;
+  render();
+}
+
+function applyTheme(){
+  if(db.theme==='dark')document.documentElement.setAttribute('data-theme','dark');
+  else if(db.theme==='light')document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+}
+applyTheme();
+
+let tab='home',edit=null,form,msg='',armed='',month='',day='',all=false,armTimer=null,lastTouched=null,statsPeriod='all';
+let filterType='all',filterQuery='';
+let counterOpen=false;
+let koyaku=emptyKoyaku();
+let gearOpen=false;
+let pendingRestoreText='';
+let pendingRestoreFileName='';
+let reminderDismissedUntil=0;
+
+let newMachines=pruneBeyondTwoMonths([...INITIAL_NEW_MACHINES]);
+let newYmFilter='all',newTypeFilter='all',newSyncedAt='当月〜2か月先反映済み',newLoading=false,autoFetchedOnce=false;
+let expandedMachineKey='';
+let alertDismissedDate='';
+let eveAlertDismissedDate='';
+let popupOpen=false;
+
+let shopEvents=pruneEndedEvents([...INITIAL_SHOP_EVENTS]);
+let eventAreaFilter='all',eventRangeFilter='2m',eventOnlyWatched=false,eventSyncedAt=`栃木県全域・${eventMonthsSummaryLabel()}表示・${EVENT_END_HOUR}時以降終了削除済み`,eventLoading=false;
+let expandedShopKey='';
+
+const shopKeyOf=ev=>`${normalizeMmDd(ev.date)||ev.date}_${ev.shop}_${ev.title}`;
+const machineKeyOf=m=>`${m.ym||''}_${normalizeMmDd(m.date)||m.date}_${m.type}_${m.name}`;
+
+function inferMachineType(machineName,explicitType=''){
+  if(explicitType==='パチンコ'||explicitType==='スロット')return explicitType;
+  const s=String(machineName||'').trim();
+  if(/^(e|P|PA|PLT)\b|スマパチ/i.test(s))return 'パチンコ';
+  const hit=newMachines.find(m=>m.name===s);
+  if(hit)return hit.type;
+  return 'スロット';
+}
+
+function getMachineTip(m){
+  if(m?.tip&&String(m.tip).trim())return String(m.tip).trim();
+  const txt=`${m?.name||''} ${m?.spec||''}`;
+  if(txt.includes('LT')||txt.includes('ラッキートリガー'))return 'ラッキートリガー（LT）搭載機。突入条件と出玉波・投資上限の管理が重要。';
+  if(txt.includes('スマスロ')||/^L/.test(m?.name||''))return 'スマスロ機。初当たり契機・天井/ゾーン挙動・終了画面や示唆演出を確認。';
+  if(txt.includes('スマパチ')||/^e/.test(m?.name||''))return 'スマパチ機。通常時の回転率と出玉スピード・遊技ペースを重視。';
+  return '導入日・機種区分・スペックを確認し、無理のない投資枠で立ち回りましょう。';
+}
+
+function renderMachineDetailCard(m){
+  const key=machineKeyOf(m);
+  if(expandedMachineKey!==key)return '';
+  const isToday=(normalizeMmDd(m.date)||m.date)===todayMmDd();
+  return `<div class="shop-detail-box">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<b>機種詳細：${esc(m.name)}</b>
+<button type="button" data-close-machine="1" style="min-height:30px;padding:2px 8px;font-size:12px">閉じる</button>
+</div>
+<div class="strong-day-box">
+<div><b>導入日：${esc(m.date)}（${esc(m.ym||'')}）</b>${isToday?'<span class="strong-badge">本日導入</span>':''}</div>
+<div style="margin-top:2px;font-weight:700">${esc(m.type)} / ${esc(m.maker||'メーカー確認中')}</div>
+<div class="s" style="margin-top:2px">スペック：${esc(m.spec||'スペック確認中')}</div>
+</div>
+<dl class="shop-detail-dl">
+<dt>機種名</dt><dd>${esc(m.name)}</dd>
+<dt>種別</dt><dd>${esc(m.type)}</dd>
+<dt>メーカー</dt><dd>${esc(m.maker||'メーカー確認中')}</dd>
+<dt>導入予定日</dt><dd>${esc(m.date)}（${esc(m.ym||'')}）</dd>
+<dt>スペック</dt><dd>${esc(m.spec||'スペック確認中')}</dd>
+<dt>チェック点</dt><dd>${esc(getMachineTip(m))}</dd>
+</dl>
+<button type="button" class="primary" style="margin-top:8px;min-height:38px;font-size:13px" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">この機種を入力にセット</button>
+</div>`;
+}
+
+function parseMmDdParts(mmdd){
+  const norm=normalizeMmDd(mmdd);
+  if(!norm)return null;
+  const [mo,da]=norm.split('/').map(Number);
+  return {month:mo,day:da};
+}
+
+function getShopInfo(shopName,areaHint='',detailHint='',eventDateMmDd=''){
+  const dir=getAllShopDirectory();
+  const known=dir[shopName];
+  const now=new Date();
+  const todayParts={month:now.getMonth()+1,day:now.getDate()};
+  const tmObj=tomorrowDateObj();
+  const tmParts={month:tmObj.getMonth()+1,day:tmObj.getDate()};
+  const evParts=parseMmDdParts(eventDateMmDd);
+  const isTodayStrong=known?.daysPred?Boolean(known.daysPred(todayParts.day,todayParts.month)):false;
+  const isTomorrowStrong=known?.daysPred?Boolean(known.daysPred(tmParts.day,tmParts.month)):false;
+  const isEventDayStrong=evParts&&known?.daysPred?Boolean(known.daysPred(evParts.day,evParts.month)):false;
+  if(known){
+    return {
+      ...known,
+      isWatched:isWatchedShop(shopName),
+      isTodayStrong,
+      isTomorrowStrong,
+      isEventDayStrong,
+      eventDateMmDd
+    };
+  }
+  return {
+    strongDays:'特定日・旧イベ傾向は店舗告知をご確認ください',
+    anniversary:'公式発表をご確認ください',
+    isWatched:isWatchedShop(shopName),
+    isTodayStrong:false,
+    isTomorrowStrong:false,
+    isEventDayStrong:false,
+    eventDateMmDd,
+    address:areaHint?`栃木県 ${areaHint}`:'店舗住所はスケジュール掲載情報をご確認ください',
+    hours:'営業時間・開店時間はホール案内をご確認ください',
+    machines:'設置台数・レートはホール案内をご確認ください',
+    parking:'駐車場情報はホール案内をご確認ください',
+    access:areaHint||shopName,
+    tel:'—',
+    note:detailHint||'店名クリックで詳細を表示中'
+  };
+}
+
+function getTomorrowAlerts(){
+  const tmObj=tomorrowDateObj();
+  const tmMonth=tmObj.getMonth()+1;
+  const tmDay=tmObj.getDate();
+  const tmMmDd=tomorrowMmDd();
+  const dir=getAllShopDirectory();
+  const alerts=[];
+  const seen=new Set();
+
+  for(const shopName of db.watchedShops){
+    const info=dir[shopName];
+    if(info?.daysPred&&info.daysPred(tmDay,tmMonth)){
+      const key=`strong_${shopName}_${tmMmDd}`;
+      if(!seen.has(key)){
+        seen.add(key);
+        alerts.push({
+          kind:'強い日',
+          date:tmMmDd,
+          shop:shopName,
+          title:info.strongDays,
+          detail:`明日（${tmMmDd}）の特定日・強い日予告`
+        });
+      }
+    }
+  }
+
+  for(const ev of pruneEndedEvents(shopEvents)){
+    const evMmDd=normalizeMmDd(ev.date)||ev.date;
+    if(evMmDd===tmMmDd&&isWatchedShop(ev.shop)){
+      const key=`event_${ev.shop}_${evMmDd}_${ev.title}`;
+      if(!seen.has(key)){
+        seen.add(key);
+        alerts.push({
+          kind:'イベント',
+          date:tmMmDd,
+          shop:ev.shop,
+          title:ev.title,
+          detail:ev.detail||`明日（${tmMmDd}）の来店・取材予定`
+        });
+      }
+    }
+  }
+  return alerts;
+}
+
+function hasReachedEveNotifyTime(){
+  const targetMin=hhMmToMinutes(db.eveNotifyTime);
+  if(targetMin<0)return false;
+  const now=new Date();
+  const curMin=now.getHours()*60+now.getMinutes();
+  return curMin>=targetMin;
+}
+
+function syncEvePopupState(forceOpen=false){
+  if(forceOpen){
+    eveAlertDismissedDate='';
+    popupOpen=true;
+    return;
+  }
+  if(!db.eveNotifyTime||!hasReachedEveNotifyTime()){
+    popupOpen=false;
+    return;
+  }
+  const todayStr=ymd(new Date());
+  if(eveAlertDismissedDate===todayStr){
+    popupOpen=false;
+    return;
+  }
+  popupOpen=getTomorrowAlerts().length>0;
+}
+
+function renderEvePopup(){
+  const root=$('popupRoot');
+  if(!root)return;
+  const alerts=getTomorrowAlerts();
+  if(!popupOpen||!db.eveNotifyTime||!alerts.length){
+    root.innerHTML='';
+    return;
+  }
+  const tmMmDd=tomorrowMmDd();
+  root.innerHTML=`<div class="popup-backdrop" id="evePopupBackdrop" role="dialog" aria-modal="true" aria-labelledby="evePopupTitle">
+<div class="popup-dialog">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div id="evePopupTitle" style="font-weight:700;font-size:15px">【前日通知・${esc(db.eveNotifyTime)}〜】明日（${esc(tmMmDd)}）の予定（${alerts.length}件）</div>
+<button type="button" id="closeEvePopupBtn" style="min-height:34px;padding:4px 10px;font-size:12px">閉じる</button>
+</div>
+<div style="margin-top:8px">${alerts.map(a=>`<div style="padding:7px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><span class="tag">${esc(a.kind)}</span><b>${esc(a.shop)}</b><div style="font-weight:700;margin-top:2px">${esc(a.title)}</div><div class="s">${esc(a.detail)}</div></div>
+<button type="button" data-useshop="${esc(a.shop)}" ${a.machine?`data-usemachine="${esc(a.machine)}" data-usetype="${esc(a.type||inferMachineType(a.machine))}"`:''} style="min-height:36px;padding:4px 10px;font-size:13px">入力</button>
+</div>`).join('')}</div>
+<button type="button" class="primary" id="okEvePopupBtn">確認して閉じる</button>
+</div>
+</div>`;
+}
+
+function tomorrowAlertBannerHtml(){
+  if(!db.eveNotifyTime||!hasReachedEveNotifyTime())return '';
+  const todayStr=ymd(new Date());
+  if(eveAlertDismissedDate===todayStr)return '';
+  const alerts=getTomorrowAlerts();
+  if(!alerts.length)return '';
+  const tmMmDd=tomorrowMmDd();
+  return `<div class="eve-banner">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div class="alert-title">【前日通知・${esc(db.eveNotifyTime)}〜】明日（${esc(tmMmDd)}）の予定（${alerts.length}件）</div>
+<div style="display:flex;gap:6px">
+<button type="button" id="openEvePopupBtn" style="min-height:34px;padding:4px 10px;font-size:12px">ポップアップ</button>
+<button type="button" id="dismissEveAlertBtn" style="min-height:34px;padding:4px 10px;font-size:12px">閉じる</button>
+</div>
+</div>
+<div style="margin-top:6px">${alerts.map(a=>`<div style="padding:5px 0;border-top:1px dashed color-mix(in srgb,var(--plus) 35%,var(--line));display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><span class="tag">${esc(a.kind)}</span><b>${esc(a.shop)}</b><div style="font-weight:700;margin-top:2px">${esc(a.title)}</div><div class="s">${esc(a.detail)}</div></div>
+<button type="button" data-useshop="${esc(a.shop)}" ${a.machine?`data-usemachine="${esc(a.machine)}" data-usetype="${esc(a.type||inferMachineType(a.machine))}"`:''} style="min-height:36px;padding:4px 10px;font-size:13px">入力</button>
+</div>`).join('')}</div>
+</div>`;
+}
+
+function renderShopDetailCard(ev){
+  const key=shopKeyOf(ev);
+  if(expandedShopKey!==key)return '';
+  const info=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);
+  const hitTags=[];
+  if(info.isTodayStrong)hitTags.push('本日強い日');
+  if(info.isTomorrowStrong)hitTags.push('明日強い日');
+  if(info.isEventDayStrong&&info.eventDateMmDd)hitTags.push(`${info.eventDateMmDd}強い日`);
+  return `<div class="shop-detail-box">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<b>店舗情報：${esc(ev.shop)}</b>
+<button type="button" data-close-shop="1" style="min-height:30px;padding:2px 8px;font-size:12px">閉じる</button>
+</div>
+<div class="strong-day-box">
+<div><b>強い日・特定日</b>${hitTags.map(t=>`<span class="strong-badge">${esc(t)}</span>`).join('')}</div>
+<div style="margin-top:2px;font-weight:700">${esc(info.strongDays)}</div>
+<div class="s" style="margin-top:2px">周年・記念日目安：${esc(info.anniversary)}</div>
+</div>
+<dl class="shop-detail-dl">
+<dt>住所</dt><dd>${esc(info.address)}</dd>
+<dt>営業時間</dt><dd>${esc(info.hours)}</dd>
+<dt>設置台数</dt><dd>${esc(info.machines)}</dd>
+<dt>駐車場</dt><dd>${esc(info.parking)}</dd>
+<dt>アクセス</dt><dd>${esc(info.access)}</dd>
+<dt>電話</dt><dd>${esc(info.tel)}</dd>
+<dt>案内</dt><dd>${esc(info.note)}</dd>
+</dl>
+<div class="two" style="margin-top:8px">
+<button type="button" class="${info.isWatched?'on':''}" style="min-height:38px;font-size:13px" data-togglewatch="${esc(ev.shop)}">${info.isWatched?'前日告知：登録中':'前日告知に登録'}</button>
+<button type="button" class="primary" style="margin-top:0;min-height:38px;font-size:13px" data-useshop="${esc(ev.shop)}">この店舗を入力にセット</button>
+</div>
+</div>`;
+}
+
+function setGearOpen(open){
+  gearOpen=Boolean(open);
+  const menu=$('gearMenu');
+  const btn=$('gearBtn');
+  if(menu)menu.classList.toggle('open',gearOpen);
+  if(btn)btn.setAttribute('aria-expanded',String(gearOpen));
+}
+
+function getBackupAlertInfo(){
+  if(!db.rec.length)return null;
+  const now=Date.now();
+  if(reminderDismissedUntil>now)return null;
+  if(!db.lastBackupAt){
+    if(db.rec.length<3)return null;
+    return {
+      text:`記録が${db.rec.length}件たまり、まだバックアップがありません。JSON保存をおすすめします。`
+    };
+  }
+  const elapsedMs=Math.max(0,now-db.lastBackupAt);
+  if(elapsedMs<BACKUP_REMINDER_MS)return null;
+  const elapsedDays=Math.floor(elapsedMs/(24*60*60*1000));
+  const elapsedHours=Math.max(BACKUP_REMINDER_HOURS,Math.floor(elapsedMs/(60*60*1000)));
+  const spanLabel=elapsedDays>=1?`${elapsedDays}日（${elapsedHours}時間）`:`${elapsedHours}時間`;
+  return {
+    text:`前回のバックアップから${spanLabel}経過しています（${db.rec.length}件）。JSON保存をおすすめします。`
+  };
+}
+
+function saveBackupJson(){
+  const nowMs=Date.now();
+  const stampJp=nowStampJp();
+  const fileName=`pachi-tracker-${nowStampFile()}.json`;
+  db.fileName=fileName;
+  db.fileTime=stampJp;
+  db.lastBackupAt=nowMs;
+  reminderDismissedUntil=0;
+  save();
+  const t=JSON.stringify({...db},null,2);
+  downloadFile(t,fileName,'application/json');
+  setArm('');
+  pendingRestoreText='';
+  pendingRestoreFileName='';
+  msg=`${fileName}（${stampJp}）を保存しました。`;
+  render();
+}
+
+function triggerLoadBackupFile(){
+  setGearOpen(false);
+  $('fileInput').click();
+}
+
+function machinesForDate(mmdd){
+  const normTarget=normalizeMmDd(mmdd)||String(mmdd||'').trim();
+  return pruneBeyondTwoMonths(newMachines).filter(m=>(normalizeMmDd(m.date)||String(m.date||'').trim())===normTarget);
+}
+
+function checkTodayNewMachines(forceToast=false){
+  const mmdd=todayMmDd();
+  const todayList=machinesForDate(mmdd);
+  if(!todayList.length){
+    if(forceToast)msg=`本日（${mmdd}）導入予定の新台はありません。`;
+    return [];
+  }
+  const namesText=todayList.map(m=>`${m.name}（${m.type}）`).join(' / ');
+  if(forceToast||alertDismissedDate!==ymd(new Date())){
+    msg=`【本日${mmdd} 新台導入日】${namesText}`;
+  }
+  return todayList;
+}
+
+function saveEveNotifyTime(rawVal){
+  const nextTime=normalizeTimeOrEmpty(rawVal);
+  db.eveNotifyTime=nextTime;
+  db.fileTime=nowStampJp();
+  save();
+  if(!nextTime){
+    popupOpen=false;
+    msg='前日通知時刻を未指定にしました（ポップアップ通知は停止中）。';
+    render();
+    return;
+  }
+  const hasAlerts=getTomorrowAlerts().length>0;
+  if(hasReachedEveNotifyTime()&&hasAlerts){
+    eveAlertDismissedDate='';
+    popupOpen=true;
+    msg=`前日通知時刻を ${nextTime} に設定しました（現在時刻を過ぎているためポップアップを表示します）。`;
+  }else{
+    popupOpen=false;
+    msg=`前日通知時刻を ${nextTime} に設定しました。${nextTime} 以降に前日予定があるとポップアップ表示します。`;
+  }
+  render();
+}
+
+const resetKoyaku=()=>{koyaku=emptyKoyaku();};
+const rateStr=(cnt,games)=>cnt>0&&games>0?`1/${(games/cnt).toFixed(1)}`:'—';
+
+function updateKoyakuLive(){
+  if($('kgames'))$('kgames').textContent=String(koyaku.games);
+  for(const it of KOYAKU_ITEMS){
+    const cntEl=$('kcnt_'+it.key);
+    const rateEl=$('krate_'+it.key);
+    if(cntEl)cntEl.textContent=String(koyaku[it.key]);
+    if(rateEl)rateEl.textContent='実測 '+rateStr(koyaku[it.key],koyaku.games);
+  }
+}
+
+function save(){
+  try{
+    db.presets=[...FIXED_PRESETS];
+    localStorage.setItem(KEY,JSON.stringify(db));
+    return true;
+  }catch(_e){
+    return false;
+  }
+}
+
+function setArm(v){
+  armed=v;
+  clearTimeout(armTimer);
+  if(!v){
+    pendingRestoreText='';
+    pendingRestoreFileName='';
+    return;
+  }
+  armTimer=setTimeout(()=>{
+    if(armed===v){
+      armed='';
+      if(v==='restore'){pendingRestoreText='';pendingRestoreFileName='';}
+      render();
+    }
+  },5000);
+}
+
+const sorted=()=>[...db.rec].sort((a,b)=>b.date.localeCompare(a.date)||(b.seq-a.seq));
+const chronological=()=>[...db.rec].sort((a,b)=>a.date.localeCompare(b.date)||(a.seq-b.seq));
+const blank=()=>{
+  const base=lastTouched||sorted()[0];
+  return {
+    date:ymd(new Date()),
+    type:base?.type||'スロット',
+    name:'',
+    machineNo:'',
+    startCount:'',
+    shop:base?.shop||'',
+    in:'',
+    out:'',
+    memo:'',
+    koyaku:emptyKoyaku()
+  };
+};
+
+function calcStreak(list){
+  const asc=[...list].sort((a,b)=>a.date.localeCompare(b.date)||(a.seq-b.seq));
+  let streak=0;
+  for(const r of asc){
+    const d=diff(r);
+    if(d>0)streak=streak>0?streak+1:1;
+    else if(d<0)streak=streak<0?streak-1:-1;
+  }
+  if(streak>0)return `${streak}連勝`;
+  if(streak<0)return `${Math.abs(streak)}連敗`;
+  return '±0';
+}
+
+function calcWinDays(monthList){
+  const byDay={};
+  monthList.forEach(r=>{byDay[r.date]=(byDay[r.date]||0)+diff(r);});
+  const vals=Object.values(byDay);
+  const win=vals.filter(v=>v>0).length;
+  const lose=vals.filter(v=>v<0).length;
+  return `${win}勝${lose}敗日`;
+}
+
+function bestWinRecord(list){
+  let best=null;
+  for(const r of list){
+    const d=diff(r);
+    if(d>0&&(!best||d>diff(best))){
+      best=r;
+    }
+  }
+  return best;
+}
+
+const recMeta=r=>{
+  const parts=[r.date,r.type];
+  if(r.machineNo)parts.push(`#${r.machineNo}`);
+  if(r.startCount)parts.push(`打始${r.startCount}`);
+  if(r.shop)parts.push(r.shop);
+  return parts.join(' ');
+};
+
+const item=r=>`<div class="row"><div>${esc(r.name)}<div class="s">${esc(recMeta(r))}</div></div><div><b>${pl(diff(r))}</b>${tab==='list'?`<div class="chips"><button type="button" data-edit="${esc(r.id)}">編集</button><button type="button" data-dup="${esc(r.id)}">複製</button><button type="button" data-del="${esc(r.id)}">${armed===r.id?'本当に削除':'削除'}</button></div>`:''}</div></div>`;
+function group(f,src=db.rec){const g={};src.forEach(r=>(g[f(r)]??=[]).push(r));return Object.entries(g).map(([k,a])=>({k,n:a.length,t:sum(a,diff),w:a.filter(r=>diff(r)>0).length}))}
+const table=g=>g.length?`<div class="card">${g.map(x=>`<div class="row"><div>${esc(x.k)}<div class="s">${x.n}回 勝率${x.n?Math.round(x.w/x.n*100):0}%</div></div><b>${pl(x.t)}</b></div>`).join('')}</div>`:`<div class="card"><div class="s">記録はありません。</div></div>`;
+const chips=(f,list)=>list.length?`<div class="chips">${list.map(v=>`<button type="button" data-pick="${f}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:'';
+const candidateNames=type=>{
+  const recent=sorted().filter(r=>r.type===type).map(r=>r.name).filter(Boolean);
+  return [...new Set(recent)].slice(0,6);
+};
+const candidateShops=()=>{
+  const recent=[...db.watchedShops,...sorted().map(r=>r.shop)].filter(Boolean);
+  return [...new Set(recent)].slice(0,6);
+};
+const money=(f,l)=>`<label for="${f}">${l}（円）</label><input class="money" id="${f}" inputmode="numeric" placeholder="0" value="${esc(form[f])}"><div class="chips">${FIXED_PRESETS.map(v=>`<button type="button" data-setamt="${f}" data-v="${v}">+${v.toLocaleString()}円</button>`).join('')}<button type="button" data-setamt="${f}" data-v="0">消す</button></div>`;
+const short=n=>(n>0?'+':n<0?'-':'±')+(Math.abs(n)>=10000?+(Math.abs(n)/10000).toFixed(1)+'万':Math.abs(n).toLocaleString());
+
+function monthLabelShort(ym){
+  const [,m]=ym.split('-');
+  return `${Number(m)}月`;
+}
+
+function filteredNewMachines(){
+  const curYm=monthOffsetYm(0);
+  const next1Ym=monthOffsetYm(1);
+  const next2Ym=monthOffsetYm(2);
+  const valid=pruneBeyondTwoMonths(newMachines);
+  return valid.filter(m=>{
+    if(newYmFilter==='cur'&&m.ym!==curYm)return false;
+    if(newYmFilter==='next1'&&m.ym!==next1Ym)return false;
+    if(newYmFilter==='next2'&&m.ym!==next2Ym)return false;
+    if(newTypeFilter!=='all'&&m.type!==newTypeFilter)return false;
+    return true;
+  });
+}
+
+function eventRegionKey(ev){
+  const text=`${ev?.area||''} ${ev?.shop||''}`;
+  if(text.includes('小山'))return 'oyama';
+  if(/宇都宮|鹿沼|真岡|さくら|氏家|上三川|高根沢/.test(text))return 'kenou';
+  return 'other';
+}
+
+function filteredShopEvents(){
+  const base=eventRangeFilter==='2m'?pruneEndedEvents(shopEvents):sortShopEvents(dedupeEvents(shopEvents).filter(ev=>!isPastEventDate(ev)));
+  return base.filter(ev=>{
+    if(eventOnlyWatched&&!isWatchedShop(ev.shop))return false;
+    if(eventAreaFilter==='all'||eventAreaFilter==='none')return true;
+    return eventRegionKey(ev)===eventAreaFilter;
+  });
+}
+
+const isPlausibleShopLine=s=>{
+  const t=String(s||'').trim();
+  if(t.length<2||t.length>32)return false;
+  if(/^\d{1,2}:\d{2}|^\d{1,2}\/\d{1,2}|^202\d/.test(t))return false;
+  if(/^(抽選|開店|閉店|一覧|スケジュール|もっと見る|PR|広告|実施日|栃木県)$/i.test(t))return false;
+  return true;
+};
+
+const isPlausibleMachineLine=s=>{
+  const t=String(s||'').trim();
+  if(t.length<3||t.length>45)return false;
+  if(/カレンダー|スケジュール|ページ|一覧|導入予定|スペック|メーカー|機種名|検索|もっと見る/.test(t))return false;
+  return /^(スマスロ|スマパチ|ぱちスロ|LB|PA|PLT|L[ぁ-んァ-ヶA-Za-z0-9]|e[ぁ-んァ-ヶA-Za-z0-9]|P[ぁ-んァ-ヶA-Za-z0-9])/.test(t);
+};
+
+async function fetchTextWithTimeout(url,timeoutMs=4500){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    const res=await fetch(url,{signal:ctrl.signal});
+    if(!res.ok)return '';
+    return await res.text();
+  }catch(_e){
+    return '';
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function fetchLiveShopEvents(silent=false){
+  if(eventLoading)return;
+  eventLoading=true;
+  if(tab==='event')render();
+  const sources=[
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://p-town.dmm.com/schedules/tochigi'),
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://p-town.dmm.com/shops/tochigi'),
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://www.p-world.co.jp/tochigi/halls')
+  ];
+  let parsed=[];
+  const now=new Date();
+  const curY=now.getFullYear(),curM=now.getMonth()+1;
+  const targetMonthsLabel=eventMonthsSummaryLabel();
+  for(const url of sources){
+    const html=await fetchTextWithTimeout(url,4500);
+    if(!html)continue;
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const lines=(doc.body?.innerText||'').split('\n').map(s=>s.trim()).filter(Boolean);
+    const found=[];
+    for(let i=0;i<lines.length;i++){
+      const dm=lines[i].match(/(?:202\d[\/\-])?(0?\d)[\/\-](0?\d)/);
+      const shopCand=lines[i+1];
+      if(dm&&isPlausibleShopLine(shopCand)){
+        const mo=Number(dm[1]),da=Number(dm[2]);
+        const dStr=normalizeMmDd(`${mo}/${da}`);
+        if(!dStr)continue;
+        let evY=curY;
+        if(curM===12&&mo===1)evY=curY+1;
+        else if(curM===1&&mo===12)evY=curY-1;
+        const addrOrTitle=lines[i+2]&&lines[i+2].length<=48&&!/^\d{1,2}:\d{2}/.test(lines[i+2])?lines[i+2]:'取材・来店スケジュール';
+        const areaMatch=addrOrTitle.match(/(小山市|宇都宮市|栃木市|足利市|佐野市|鹿沼市|真岡市|那須塩原市|大田原市|日光市|下野市|さくら市|野木町)/);
+        const evObj={
+          date:dStr,
+          shop:shopCand,
+          area:areaMatch?areaMatch[1]:'栃木県内',
+          title:addrOrTitle,
+          detail:`${evY}/${dStr} 栃木県スケジュールから取得`
+        };
+        if(isPastEventDate(evObj)||isOutsideEventWindow(evObj))continue;
+        found.push(evObj);
+      }
+      if(found.length>=25)break;
+    }
+    if(found.length>=1){
+      parsed=pruneEndedEvents([...shopEvents,...found]);
+      break;
+    }
+  }
+  eventLoading=false;
+  const stamp=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if(parsed.length>=1){
+    shopEvents=parsed;
+    eventSyncedAt=`${stamp}（栃木県全域・${targetMonthsLabel}・${parsed.length}件）`;
+    if(!silent)msg=`栃木県全域のイベント情報（${targetMonthsLabel}・${parsed.length}件）を更新しました。`;
+  }else{
+    shopEvents=pruneEndedEvents(shopEvents.length?shopEvents:[...INITIAL_SHOP_EVENTS]);
+    eventSyncedAt=`${stamp}（栃木県全域・${targetMonthsLabel}・リスト維持）`;
+    if(!silent)msg=`外部取得に失敗したため、栃木県全域のイベント一覧（${targetMonthsLabel}）を表示しています。`;
+  }
+  syncEvePopupState(false);
+  if(tab==='event'||tab==='home')render();
+  else renderEvePopup();
+}
+
+async function fetchLiveNewMachines(silent=false){
+  if(newLoading)return;
+  newLoading=true;
+  if(tab==='newtab')render();
+  const sources=[
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://p-town.dmm.com/machines/new_calendar'),
+    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://www.p-world.co.jp/database/machine/introduce_calendar.cgi')
+  ];
+  let parsed=[];
+  for(const url of sources){
+    const html=await fetchTextWithTimeout(url,4500);
+    if(!html)continue;
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const text=doc.body?.innerText||'';
+    const found=[];
+    const lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
+    let curYm=monthOffsetYm(0),curDate='12/21',curType='スロット';
+    for(const ln of lines){
+      const dm=ln.match(/(202\d)[年\/\-](0?\d)[月\/\-](0?\d)/);
+      if(dm){
+        curYm=`${dm[1]}-${String(dm[2]).padStart(2,'0')}`;
+        curDate=`${String(dm[2]).padStart(2,'0')}/${String(dm[3]).padStart(2,'0')}`;
+        continue;
+      }
+      if(/^パチンコ$/.test(ln)){curType='パチンコ';continue;}
+      if(/^(パチスロ|スロット|スマスロ)$/.test(ln)){curType='スロット';continue;}
+      if(!isWithinTwoMonthsAhead(curYm))continue;
+      if(isPlausibleMachineLine(ln)&&found.length<50){
+        const inferredType=/^(e|P|PA|PLT)/.test(ln)?'パチンコ':curType;
+        found.push({
+          ym:curYm,
+          date:curDate,
+          type:inferredType,
+          name:ln,
+          maker:'メーカー確認中',
+          spec:'最新スケジュール自動取得'
+        });
+      }
+    }
+    if(found.length>=5){
+      parsed=pruneBeyondTwoMonths(found);
+      break;
+    }
+  }
+  newLoading=false;
+  const now=new Date();
+  const stamp=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if(parsed.length>=5){
+    newMachines=parsed;
+    newSyncedAt=`${stamp} 2か月先まで更新済み（${parsed.length}機種）`;
+    if(!silent)msg=`当月〜2か月先の新台スケジュール（${parsed.length}機種）を更新しました。`;
+  }else{
+    newMachines=pruneBeyondTwoMonths(newMachines.length?newMachines:[...INITIAL_NEW_MACHINES]);
+    newSyncedAt=`${stamp} 2か月先まで反映済み（外部取得未反映・リスト維持）`;
+    if(!silent)msg='外部取得に失敗したため、当月〜2か月先の新台リストを表示しています。';
+  }
+  checkTodayNewMachines(false);
+  if(tab==='newtab'||tab==='home')render();
+}
+
+function koyakuHtml(){
+  return `<div class="card" style="margin-top:14px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><b>子役カウンター</b><div class="s">台番号・打ち始め回数・子役カウント・メモ反映</div></div>
+<button type="button" id="toggleCounterBtn">${counterOpen?'閉じる':'開く'}</button>
+</div>
+<div class="two" style="margin-top:8px">
+<div><label for="machineNo" style="margin-top:0">遊技台番号（任意）</label><input id="machineNo" inputmode="numeric" placeholder="例 123" value="${esc(form.machineNo)}"></div>
+<div><label for="startCount" style="margin-top:0">打ち始め回数（G・任意）</label><input id="startCount" inputmode="numeric" placeholder="例 250" value="${esc(form.startCount)}"></div>
+</div>
+${counterOpen?`<div style="margin-top:10px">
+<div class="cbox"><div class="s">総回転数（G）</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;flex-wrap:wrap">
+<span class="cnum" id="kgames">${koyaku.games}</span>
+<div class="chips" style="margin-top:0">
+<button type="button" class="cbtn" data-kgame="1">+1</button>
+<button type="button" class="cbtn" data-kgame="-1">-1</button>
+<button type="button" class="cbtn" data-kgame="10">+10</button>
+<button type="button" class="cbtn" data-kgame="100">+100</button>
+<button type="button" class="cbtn" data-kgame="-10">-10</button>
+</div></div></div>
+<div class="cgrid">${KOYAKU_ITEMS.map(it=>`<div class="cbox">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px"><b>${esc(it.label)}</b><span class="s">${esc(it.star)}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 6px"><span class="cnum" id="kcnt_${esc(it.key)}">${koyaku[it.key]}</span><span class="s" id="krate_${esc(it.key)}">実測 ${rateStr(koyaku[it.key],koyaku.games)}</span></div>
+<div class="two" style="gap:6px">
+<button type="button" class="cbtn on" data-kinc="${esc(it.key)}" data-d="1">+1</button>
+<button type="button" class="cbtn" data-kinc="${esc(it.key)}" data-d="-1">-1</button>
+</div></div>`).join('')}</div>
+<button type="button" class="secondary" id="applyKoyakuBtn">カウント結果をメモに反映</button>
+<button type="button" class="secondary danger" id="resetKoyakuBtn">カウンターをリセット</button>
+</div>`:''}</div>`;
+}
+
+function ensureCalDate(){
+  const today=ymd(new Date());
+  if(!/^\d{4}-\d{2}$/.test(month))month=today.slice(0,7);
+  if(!isDate(day)||!day.startsWith(month)){
+    day=today.startsWith(month)?today:month+'-01';
+  }
+}
+
+function syncFormFromDom(){
+  if(!form)return;
+  if($('date'))form.date=$('date').value;
+  if($('name'))form.name=$('name').value;
+  if($('machineNo'))form.machineNo=$('machineNo').value.normalize('NFKC').trim();
+  if($('startCount'))form.startCount=cleanInt($('startCount').value);
+  if($('in'))form.in=cleanInt($('in').value);
+  if($('out'))form.out=cleanInt($('out').value);
+  if($('shop'))form.shop=$('shop').value;
+  if($('memo'))form.memo=$('memo').value;
+}
+
+function statsTarget(){
+  if(statsPeriod==='thisMonth'){
+    const ym=monthOffsetYm(0);
+    return db.rec.filter(r=>r.date.startsWith(ym));
+  }
+  if(statsPeriod==='prevMonth'){
+    const ym=monthOffsetYm(-1);
+    return db.rec.filter(r=>r.date.startsWith(ym));
+  }
+  return db.rec;
+}
+
+function filteredAllList(){
+  const q=filterQuery.trim().toLowerCase();
+  return sorted().filter(r=>{
+    if(filterType!=='all'&&r.type!==filterType)return false;
+    if(!q)return true;
+    return [r.name,r.machineNo,r.shop,r.memo,r.date,r.type].some(v=>String(v||'').toLowerCase().includes(q));
+  });
+}
+
+function downloadFile(content,filename,mime){
+  const blob=new Blob([content],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function toCsv(rows=sorted()){
+  const escCsv=v=>{
+    const s=String(v??'');
+    return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  };
+  const header=['遊技日','種別','機種名','遊技台番号','打ち始め回数','店舗名','投資','回収','収支','メモ'];
+  const lines=[header.map(escCsv).join(',')];
+  rows.forEach(r=>{
+    lines.push([r.date,r.type,r.name,r.machineNo,r.startCount,r.shop,r.in,r.out,diff(r),r.memo].map(escCsv).join(','));
+  });
+  return '\uFEFF'+lines.join('\r\n');
+}
+
+function applyRestoreJsonText(t,sourceName=''){
+  let j;
+  try{
+    j=JSON.parse(t);
+    if(Array.isArray(j.events)&&j.events.length){
+      shopEvents=pruneEndedEvents(j.events.map(ev=>({
+        date:String(ev.date||''),
+        shop:String(ev.shop||'').trim(),
+        area:String(ev.area||'栃木県内'),
+        title:String(ev.title||'イベント・取材').trim(),
+        detail:String(ev.detail||'')
+      })).filter(ev=>ev.shop&&ev.title));
+      expandedShopKey='';
+      eventSyncedAt=`JSON更新済み（栃木県全域・${eventMonthsSummaryLabel()}・${EVENT_END_HOUR}時以降終了除外）`;
+      setArm('');
+      msg=`${eventMonthsSummaryLabel()}の栃木県イベント情報（${shopEvents.length}件）を更新しました。`;
+      tab='event';
+      render();
+      return true;
+    }
+    if(Array.isArray(j.machines)&&j.machines.length){
+      newMachines=pruneBeyondTwoMonths(j.machines.map(m=>({
+        ym:String(m.ym||monthOffsetYm(0)),
+        date:String(m.date||''),
+        type:m.type==='パチンコ'?'パチンコ':'スロット',
+        name:String(m.name||'').trim(),
+        maker:String(m.maker||''),
+        spec:String(m.spec||''),
+        tip:String(m.tip||'')
+      })).filter(m=>m.name));
+      expandedMachineKey='';
+      newSyncedAt='JSONから更新済み（2か月先まで）';
+      setArm('');
+      msg=`当月〜2か月先の新台リスト（${newMachines.length}機種）を更新しました。`;
+      checkTodayNewMachines(true);
+      tab='newtab';
+      render();
+      return true;
+    }
+    if(!Array.isArray(j.rec)||!j.rec.every(r=>r&&isDate(r.date)&&typeof r.name==='string'&&r.name.trim()))throw 0;
+  }catch(_x){
+    setArm('');
+    msg='読み込めません。正しいバックアップJSONファイルを選んでください。';
+    render();
+    return false;
+  }
+  const chosenName=sourceName||pendingRestoreFileName||j.fileName||'バックアップ.json';
+  if(armed!=='restore'||pendingRestoreText!==t){
+    pendingRestoreText=t;
+    pendingRestoreFileName=chosenName;
+    msg=`${chosenName}（${j.rec.length}件）を読み込みました。もう一度「読込」→「復元を確定する」を押すと上書き復元します。`;
+    setArm('restore');
+    render();
+    return false;
+  }
+  const incoming=j.rec.map((r,i)=>normRec({...r,id:uid()+'_'+i},i));
+  const maxSeq=incoming.reduce((m,r)=>Math.max(m,r.seq||0),0);
+  seqCounter=Math.max(seqCounter,maxSeq+1);
+  const nextTheme=['auto','light','dark'].includes(j.theme)?j.theme:db.theme;
+  const nextBudget=j.budget!==undefined?Math.max(0,Math.round(+(cleanInt(j.budget)||0))):db.budget;
+  const nextWatched=Array.isArray(j.watchedShops)&&j.watchedShops.length?[...new Set(j.watchedShops.map(s=>String(s||'').trim()).filter(Boolean))]:db.watchedShops;
+  const nextCustom=Array.isArray(j.customShops)?j.customShops.filter(x=>x&&typeof x.name==='string'&&x.name.trim()):db.customShops;
+  const nextEveTime=resolveInitialEveTime(j);
+  const nowMs=Date.now();
+  const stampJp=nowStampJp();
+
+  db={
+    budget:nextBudget,
+    theme:nextTheme,
+    presets:[...FIXED_PRESETS],
+    watchedShops:nextWatched,
+    customShops:nextCustom,
+    eveNotifyTime:nextEveTime,
+    rec:incoming,
+    fileName:chosenName,
+    fileTime:stampJp,
+    lastBackupAt:+j.lastBackupAt>0?Math.floor(+j.lastBackupAt):nowMs
+  };
+  reminderDismissedUntil=0;
+  eveAlertDismissedDate='';
+  applyTheme();
+  lastTouched=null;
+  setArm('');
+  msg=save()?`${chosenName}（${incoming.length}件・${stampJp}）から復元しました。`:'保存できませんでした。';
+  render();
+  return true;
+}
+
+function todayReleaseBannerHtml(){
+  const mmdd=todayMmDd();
+  const list=machinesForDate(mmdd);
+  if(!list.length||alertDismissedDate===ymd(new Date()))return '';
+  return `<div class="alert-banner">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div class="alert-title">本日（${esc(mmdd)}）新台導入日：全${list.length}件</div>
+<button type="button" id="dismissTodayAlertBtn" style="min-height:34px;padding:4px 10px;font-size:12px">閉じる</button>
+</div>
+<div style="margin-top:6px">${list.map(m=>`<div style="padding:4px 0;border-top:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><span class="tag">${esc(m.type)}</span><b>${esc(m.name)}</b><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div></div>
+<button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}" style="min-height:36px;padding:4px 10px;font-size:13px">入力</button>
+</div>`).join('')}</div>
+</div>`;
+}
+
+function renderNotifySettingsCard(){
+  const timeText=db.eveNotifyTime?`通知時刻：${db.eveNotifyTime}（${hasReachedEveNotifyTime()?'表示対象時刻':'指定時刻前'}）`:'通知時刻：未指定（オフ）';
+  return `<div class="notify-box">
+<label for="eveNotifyTime" style="margin-top:0">通知時刻（空にするとオフ）</label>
+<input type="time" id="eveNotifyTime" value="${esc(db.eveNotifyTime)}">
+<div class="s" style="margin-top:6px">${esc(timeText)}</div>
+<button type="button" class="primary" id="saveNotifyTimeBtn">時刻を保存</button>
+</div>`;
+}
+
+function renderWatchedShopsCard(){
+  const tmMmDd=tomorrowMmDd();
+  const allShops=getAllShopNames();
+  if(!selectedWatchPickerShop||!allShops.includes(selectedWatchPickerShop)){
+    selectedWatchPickerShop=allShops[0]||'';
+  }
+  const canDeleteSelected=isCustomShopName(selectedWatchPickerShop);
+  const delArmed=armed==='delCustomShop';
+  return `<div class="card" style="margin-top:8px">
+<div><b>前日告知の対象店舗（${db.watchedShops.length}店登録中）</b></div>
+<div class="s" style="margin-top:4px">登録店舗の「明日（${esc(tmMmDd)}）の強い日・特定日・イベント」を指定時刻以降にポップアップ表示します。</div>
+${db.watchedShops.length
+  ?`<div class="chips" style="margin-top:8px">${db.watchedShops.map(s=>`<button type="button" class="on" data-togglewatch="${esc(s)}" title="タップで解除">${esc(s)} ×</button>`).join('')}</div>`
+  :`<div class="s" style="margin-top:8px">まだ登録店舗がありません。下から選んで追加してください。</div>`}
+<label for="watchShopSelect">既存リストから追加・切替</label>
+<div class="watch-select-row">
+<select id="watchShopSelect">${allShops.map(s=>`<option value="${esc(s)}"${s===selectedWatchPickerShop?' selected':''}>${esc(s)}${isCustomShopName(s)?' [オリジナル]':''}${isWatchedShop(s)?'（登録中）':''}</option>`).join('')}</select>
+<button type="button" id="toggleSelectedWatchBtn">追加 / 解除</button>
+</div>
+${canDeleteSelected?`<button type="button" class="secondary danger" id="deleteSelectedCustomShopBtn">${delArmed?'本当に削除':'選択を削除'}</button>`:''}
+<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+<div><b>オリジナル店舗を追加</b></div>
+<label for="customShopName">店舗名</label>
+<input id="customShopName" placeholder="例 ○○ホール小山店" value="${esc(customShopDraftName)}">
+<label for="customShopDays">強い日・特定日ルール（任意）</label>
+<input id="customShopDays" placeholder="例 3のつく日・毎月15日・月日ゾロ目" value="${esc(customShopDraftDays)}">
+<label for="customShopAnni">周年・記念日（任意）</label>
+<input id="customShopAnni" placeholder="例 12月23日" value="${esc(customShopDraftAnni)}">
+<button type="button" class="primary" id="addCustomShopBtn">オリジナル店舗を追加</button>
+</div>
+</div>`;
+}
+
+const views={
+home(){
+const m=ymd(new Date()).slice(0,7);
+const a=db.rec.filter(r=>r.date.startsWith(m));
+const netMonth=sum(a,diff);
+const inv=sum(a,r=>r.in);
+const recentList=sorted().slice(0,5);
+const pct=db.budget?Math.min(100,Math.round(inv/db.budget*100)):0;
+return `${tomorrowAlertBannerHtml()}${todayReleaseBannerHtml()}<div class="card"><div class="s">今月の収支</div><div class="big">${pl(netMonth)}</div><div class="grid"><div><span class="s">投資</span><b>${yen(inv)}</b></div><div><span class="s">回収</span><b>${yen(sum(a,r=>r.out))}</b></div><div><span class="s">勝敗</span><b>${a.filter(r=>diff(r)>0).length}勝${a.filter(r=>diff(r)<0).length}敗</b></div></div>
+<div class="grid two-col"><div><span class="s">通算の連勝・連敗</span><b>${calcStreak(chronological())}</b></div><div><span class="s">今月の勝ち越し</span><b>${calcWinDays(a)}</b></div></div></div>
+${db.budget?`<h2>今月の予算（投資上限 ${yen(db.budget)}・${pct}%）</h2><div class="card"><div class="bar"><i style="width:${pct}%"></i></div><div class="${inv>db.budget?'m':'s'}" style="margin-top:6px">${inv>db.budget?'投資 '+yen(inv-db.budget)+' オーバー':'投資枠あと '+yen(db.budget-inv)}</div><div class="s" style="margin-top:4px">純収支ベース：${pl(netMonth)}（予算比 ${pl(db.budget+netMonth)}）</div></div>`:''}
+<h2>最近の遊技</h2><div class="card">${recentList.length?recentList.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>`},
+event(){
+const rows=filteredShopEvents();
+const monthsLabel=eventMonthsSummaryLabel();
+return `${tomorrowAlertBannerHtml()}<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><b>栃木県全域 イベント・取材情報（${esc(monthsLabel)}）</b><div class="s">${eventLoading?'最新情報を自動取得中...':esc(eventSyncedAt)}</div></div>
+<button type="button" id="refreshEventBtn" ${eventLoading?'disabled':''}>${eventLoading?'更新中...':'更新'}</button>
+</div>
+<div style="margin-top:10px">
+<button type="button" class="${eventOnlyWatched?'on':''}" style="margin-top:0;width:100%" id="toggleOnlyWatchedBtn">設定の登録店のみ</button>
+</div>
+<div class="cgrid" style="margin-top:8px">${[['all','栃木全域'],['oyama','小山市'],['kenou','宇都宮・県央'],['other','栃木・県北ほか']].map(([k,label])=>`<button type="button" class="${!eventOnlyWatched&&eventAreaFilter===k?'on':''}" data-efilter="${k}">${label}</button>`).join('')}</div>
+</div>
+<h2>予定一覧（${rows.length}件・店名タップで店舗情報／★で前日告知登録）</h2>
+<div class="card">${rows.length?rows.map(ev=>{const key=shopKeyOf(ev);const isOpen=expandedShopKey===key;const sInfo=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);return `<div class="row"><div><span class="tag">${esc(ev.date)}</span><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${isOpen}">${esc(ev.shop)}</button>${sInfo.isWatched?'<span class="watch-badge">登録済</span>':''}${sInfo.isEventDayStrong?`<span class="strong-badge">${esc(ev.date)}強い日</span>`:''}<div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div>${renderShopDetailCard(ev)}</div><div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="${sInfo.isWatched?'on':''}" style="min-height:34px;padding:4px 8px;font-size:12px" data-togglewatch="${esc(ev.shop)}">${sInfo.isWatched?'★ 登録中':'☆ 前日'}</button><button type="button" style="min-height:36px;padding:4px 10px;font-size:13px" data-useshop="${esc(ev.shop)}">入力</button></div></div>`;}).join(''):'<div class="s">該当するイベントはありません。</div>'}</div>`},
+newtab(){
+const mmdd=todayMmDd();
+const todayRows=machinesForDate(mmdd);
+const rows=filteredNewMachines();
+const curLabel=monthLabelShort(monthOffsetYm(0))+'(当月)';
+const next1Label=monthLabelShort(monthOffsetYm(1))+'(翌月)';
+const next2Label=monthLabelShort(monthOffsetYm(2))+'(2か月先)';
+const notifyStateLabel=db.eveNotifyTime?`前日通知 ${db.eveNotifyTime}〜`:'前日通知 OFF';
+return `${todayReleaseBannerHtml()}<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<div><b>新台カレンダー（当月〜2か月先）</b><div class="s">${newLoading?'最新情報を自動取得中...':esc(newSyncedAt)} / ${esc(notifyStateLabel)}</div></div>
+<button type="button" id="refreshNewBtn" ${newLoading?'disabled':''}>${newLoading?'更新中...':'再取得'}</button>
+</div>
+<div style="margin-top:8px">
+<button type="button" class="secondary" style="margin-top:0;min-height:40px;font-size:13px" id="checkTodayReleaseBtn">当日（${esc(mmdd)}）お知らせ確認</button>
+</div>
+<div class="cgrid" style="margin-top:10px">${[['all','2か月先まで'],['cur',curLabel],['next1',next1Label],['next2',next2Label]].map(([k,label])=>`<button type="button" class="${newYmFilter===k?'on':''}" data-nym="${k}">${esc(label)}</button>`).join('')}</div>
+<div class="three" style="margin-top:6px">${[['all','すべて'],['スロット','パチスロ'],['パチンコ','パチンコ']].map(([k,label])=>`<button type="button" class="${newTypeFilter===k?'on':''}" data-ntype="${k}">${label}</button>`).join('')}</div>
+</div>
+<h2>本日（${esc(mmdd)}）導入の新台（${todayRows.length}機種・機種名タップで詳細）</h2>
+<div class="card">${todayRows.length?todayRows.map(m=>{const key=machineKeyOf(m);const isOpen=expandedMachineKey===key;return `<div class="row"><div><span class="tag">本日</span><b>${esc(m.type)}</b> <button type="button" class="shop-link-btn" data-mkey="${esc(key)}" aria-expanded="${isOpen}">${esc(m.name)}</button><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div>${renderMachineDetailCard(m)}</div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`;}).join(''):`<div class="s">本日（${esc(mmdd)}）導入予定の新台はありません。</div>`}</div>
+<h2>導入予定一覧（${rows.length}機種・機種名タップで詳細／入力でセット）</h2>
+<div class="card">${rows.length?rows.map(m=>{const key=machineKeyOf(m);const isOpen=expandedMachineKey===key;return `<div class="row"><div><span class="tag">${esc(m.date)}</span><b>${esc(m.type)}</b> <button type="button" class="shop-link-btn" data-mkey="${esc(key)}" aria-expanded="${isOpen}">${esc(m.name)}</button><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div>${renderMachineDetailCard(m)}</div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`;}).join(''):'<div class="s">該当する機種はありません。</div>'}</div>`},
+add(){
+const todayStr=dayOffsetYmd(0),yesterdayStr=dayOffsetYmd(-1);
+return `<div class="two">${['スロット','パチンコ'].map(t=>`<button type="button" class="${form.type===t?'on':''}" data-pick="type" data-v="${t}">${t}</button>`).join('')}</div>
+<label for="date">遊技日</label><input type="date" id="date" value="${esc(form.date)}">
+<div class="chips"><button type="button" data-pick="date" data-v="${todayStr}" class="${form.date===todayStr?'on':''}">今日</button><button type="button" data-pick="date" data-v="${yesterdayStr}" class="${form.date===yesterdayStr?'on':''}">昨日</button></div>
+<label for="name">機種名</label><input id="name" value="${esc(form.name)}">${chips('name',candidateNames(form.type))}
+${money('in','投資')}${money('out','回収')}
+<div class="card" style="margin-top:12px"><span class="s">今回の収支</span><div class="big" id="pv"></div></div>
+${koyakuHtml()}
+<label for="shop">店舗名（任意）</label><input id="shop" value="${esc(form.shop)}">${chips('shop',candidateShops())}
+<label for="memo">メモ（任意）</label><textarea id="memo" rows="2">${esc(form.memo)}</textarea>
+<button type="button" class="primary" id="saveBtn">${edit?'変更を保存':'記録する'}</button>`},
+list(){ensureCalDate();const [y,m]=month.split('-').map(Number),a=db.rec.filter(r=>r.date.startsWith(month));
+const curTotal=sum(a,diff);
+const prevYm=shiftYm(month,-1);
+const prevTotal=sum(db.rec.filter(r=>r.date.startsWith(prevYm)),diff);
+let cells='日月火水木金土'.split('').map(w=>`<span class="s">${w}</span>`).join('')+'<span></span>'.repeat(new Date(y,m-1,1).getDay());
+for(let i=1;i<=new Date(y,m,0).getDate();i++){const k=month+'-'+String(i).padStart(2,'0'),x=a.filter(r=>r.date===k),t=sum(x,diff);
+cells+=`<button type="button" data-day="${k}" class="${k===day?'sel':''}" aria-pressed="${k===day}" aria-label="${m}月${i}日 ${x.length?yen(t):'記録なし'}">${i}<b class="${t>0?'p':t<0?'m':''}">${x.length?short(t):''}</b></button>`}
+const picked=sorted().filter(r=>r.date===day);
+const searchList=all?filteredAllList():[];
+return `<div class="card"><div class="month"><button type="button" data-move="-1" aria-label="前の月">◀</button><div><div>${y}年${m}月</div><div class="big" style="font-size:34px">${pl(curTotal)}</div><div class="s">前月比：${pl(curTotal-prevTotal)}（前月 ${yen(prevTotal)}）</div></div><button type="button" data-move="1" aria-label="次の月">▶</button></div>
+<div class="cal">${cells}</div></div>
+<h2>${esc(day.slice(5).replace('-','/'))} の記録</h2><div class="card">${picked.length?picked.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>
+<button type="button" class="primary" id="dayAdd">この日の記録を追加</button>
+<button type="button" class="primary" id="allBtn">${all?'一覧を閉じる':'すべての履歴を見る'}</button>${all?`<div class="card" style="margin-top:10px">
+<div class="three">${[['all','すべて'],['スロット','スロット'],['パチンコ','パチンコ']].map(([k,label])=>`<button type="button" class="${filterType===k?'on':''}" data-ftype="${k}">${label}</button>`).join('')}</div>
+<label for="qFilter">機種名・遊技台番号・店舗名・メモ検索</label><input id="qFilter" placeholder="キーワードを入力" value="${esc(filterQuery)}">
+<div class="s" id="qCount" style="margin-top:6px">該当 ${searchList.length} 件</div>
+<button type="button" class="secondary" id="filteredCsvBtn">絞り込み結果をCSV出力（${searchList.length}件）</button>
+<div id="qItems" style="margin-top:6px">${searchList.length?searchList.map(item).join(''):'<div class="s">条件に合う記録はありません。</div>'}</div></div>`:''}`},
+stats(){
+const target=statsTarget();
+const n=target.length;
+const diffs=target.map(diff);
+const actualTotal=sum(target,diff);
+const avgIn=n?Math.round(sum(target,r=>r.in)/n):0;
+const avgOut=n?Math.round(sum(target,r=>r.out)/n):0;
+const maxWin=diffs.length?Math.max(...diffs):0;
+const maxLoss=diffs.length?Math.min(...diffs):0;
+const best=bestWinRecord(target);
+const periodLabel=statsPeriod==='thisMonth'?'今月':statsPeriod==='prevMonth'?'先月':'全期間';
+return `<div class="three">${[['all','全期間'],['thisMonth','今月'],['prevMonth','先月']].map(([k,label])=>`<button type="button" class="${statsPeriod===k?'on':''}" data-period="${k}">${label}</button>`).join('')}</div>
+<div class="card" style="margin-top:10px"><span class="s">${periodLabel}の収支（${n}回・${calcStreak(target)}）</span><div class="big">${pl(actualTotal)}</div>
+<div class="grid two-col"><div><span class="s">平均投資</span><b>${yen(avgIn)}</b></div><div><span class="s">平均回収</span><b>${yen(avgOut)}</b></div><div><span class="s">最大勝ち</span><b>${n?pl(maxWin):'—'}</b></div><div><span class="s">最大負け</span><b>${n?pl(maxLoss):'—'}</b></div></div>
+<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><span class="s">最大の勝ち記録（日付・店・機種・金額）</span>${best?`<div style="margin-top:4px"><b>${esc(best.name)}</b>（${pl(diff(best))}）</div><div class="s">${esc(recMeta(best))}</div>`:'<div class="s" style="margin-top:4px">勝ち記録はありません。</div>'}</div></div>
+<h2>機種別</h2>${table(group(r=>r.name,target).sort((a,b)=>b.t-a.t))}
+<h2>店舗別</h2>${table(group(r=>r.shop||'店舗未設定',target).sort((a,b)=>b.t-a.t))}
+<h2>月別</h2>${table(group(r=>r.date.slice(0,7),target).sort((a,b)=>b.k.localeCompare(a.k)))}
+<h2>曜日別</h2>${table(group(r=>wdayLabel(r.date),target).sort((a,b)=>'日月火水木金土不'.indexOf(a.k[0])-'日月火水木金土不'.indexOf(b.k[0])))}`},
+set(){return `<label>表示テーマ</label>
+<div class="three">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k,label])=>`<button type="button" class="${db.theme===k?'on':''}" data-theme="${k}">${label}</button>`).join('')}</div>
+<h2>前日通知時刻</h2>
+${renderNotifySettingsCard()}
+${renderWatchedShopsCard()}
+<label for="budget">月の投資上限（円）</label><input id="budget" inputmode="numeric" value="${db.budget||''}"><button type="button" class="primary" id="budgetBtn">上限を保存</button>
+<h2>データ管理</h2>
+<button type="button" class="secondary danger" id="clearAllBtn">${armed==='clearAll'?'本当にすべての記録を削除する':'全データを消去'}</button>
+<div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} 件</div></div>`}};
+
+const tabs={home:'ホーム',event:'イベ',newtab:'新台',list:'カレンダー',add:'＋ 入力',stats:'分析',set:'設定'};
+function render(){
+const loadShort=armed==='restore'&&pendingRestoreText?'復元確定':'読込';
+const loadMenuLabel=armed==='restore'&&pendingRestoreText?'復元を確定する':'バックアップから読み込む';
+const alertInfo=getBackupAlertInfo();
+const alertBannerTop=alertInfo?`<div class="backup-reminder" role="status"><div><b>保存のお知らせ</b>：${esc(alertInfo.text)}</div><div style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="primary" style="margin-top:0" id="reminderSaveBtn">保存</button><button type="button" id="dismissBackupReminderBtn">後で</button></div></div>`:'';
+$('app').innerHTML=`<div class="head"><div class="head-left"><h1>PACHI TRACKER</h1><span class="badge">${db.rec.length}件</span></div><div class="head-right"><button type="button" class="head-act primary" id="headSaveBtn">保存</button><button type="button" class="head-act${armed==='restore'&&pendingRestoreText?' on':''}" id="headLoadBtn">${esc(loadShort)}</button><button type="button" class="gear-btn" id="gearBtn" aria-label="バックアップメニュー" aria-expanded="${gearOpen}" aria-controls="gearMenu">⚙</button></div><div class="gear-popover${gearOpen?' open':''}" id="gearMenu" role="menu"><button type="button" class="primary" style="margin-top:0" id="quickSaveBackupBtn" role="menuitem">バックアップを保存</button><button type="button" id="quickLoadBackupBtn" role="menuitem">${esc(loadMenuLabel)}</button></div></div><div class="file-status">現在：<b>${esc(db.fileName)}</b> ／ 更新：<b>${esc(db.fileTime)}</b></div>${alertBannerTop}${msg?`<div class="note" role="status">${esc(msg)}</div>`:''}${views[tab]()}`;
+$('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button type="button" data-tab="${k}" class="${tab===k?'on':''}">${v}</button>`).join('');
+renderEvePopup();
+preview()}
+
+function preview(){
+  if(!$('pv'))return;
+  const inVal=+(cleanInt(form?.in)||0);
+  const outVal=+(cleanInt(form?.out)||0);
+  $('pv').innerHTML=pl(outVal-inVal);
+}
+
+$('fileInput').addEventListener('change',async e=>{
+  const f=e.target.files?.[0];
+  e.target.value='';
+  if(!f)return;
+  const text=await f.text();
+  applyRestoreJsonText(text,f.name);
+});
+
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='qFilter'){
+    filterQuery=e.target.value;
+    const rows=filteredAllList();
+    if($('qCount'))$('qCount').textContent=`該当 ${rows.length} 件`;
+    if($('filteredCsvBtn'))$('filteredCsvBtn').textContent=`絞り込み結果をCSV出力（${rows.length}件）`;
+    if($('qItems'))$('qItems').innerHTML=rows.length?rows.map(item).join(''):'<div class="s">条件に合う記録はありません。</div>';
+    return;
+  }
+  if(id==='customShopName'){customShopDraftName=e.target.value;return;}
+  if(id==='customShopDays'){customShopDraftDays=e.target.value;return;}
+  if(id==='customShopAnni'){customShopDraftAnni=e.target.value;return;}
+  if(tab==='add'&&form&&id in form){
+    form[id]=e.target.value;
+    if(id==='in'||id==='out')preview();
+  }
+});
+
+document.addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='budget'){
+    e.target.value=cleanInt(e.target.value);
+    return;
+  }
+  if(id==='watchShopSelect'){
+    selectedWatchPickerShop=e.target.value;
+    if(armed==='delCustomShop')setArm('');
+    render();
+    return;
+  }
+  if(id==='eveNotifyTime'){
+    db.eveNotifyTime=normalizeTimeOrEmpty(e.target.value);
+    db.fileTime=nowStampJp();
+    save();
+    syncEvePopupState(false);
+    renderEvePopup();
+    return;
+  }
+  if(tab==='add'&&form&&id in form){
+    if(id==='in'||id==='out'||id==='startCount'){form[id]=cleanInt(e.target.value);e.target.value=form[id];if(id==='in'||id==='out')preview();}
+    else if(id==='machineNo'){form[id]=e.target.value.normalize('NFKC').trim();e.target.value=form[id];}
+    else form[id]=e.target.value;
+  }
+});
+
+document.addEventListener('click',async e=>{
+if(e.target.id==='evePopupBackdrop'){
+  eveAlertDismissedDate=ymd(new Date());
+  popupOpen=false;
+  renderEvePopup();
+  return;
+}
+const b=e.target.closest('button');
+if(!b){
+  if(gearOpen&&!e.target.closest('#gearMenu'))setGearOpen(false);
+  return;
+}
+if(b.id==='closeEvePopupBtn'||b.id==='okEvePopupBtn'){
+  eveAlertDismissedDate=ymd(new Date());
+  popupOpen=false;
+  renderEvePopup();
+  return;
+}
+if(b.id==='openEvePopupBtn'){
+  syncEvePopupState(true);
+  renderEvePopup();
+  return;
+}
+if(b.id==='reminderSaveBtn'){
+  setGearOpen(false);
+  saveBackupJson();
+  return;
+}
+if(b.id==='dismissBackupReminderBtn'){
+  reminderDismissedUntil=Date.now()+6*60*60*1000;
+  render();
+  return;
+}
+if(b.id==='headSaveBtn'){
+  setGearOpen(false);
+  saveBackupJson();
+  return;
+}
+if(b.id==='headLoadBtn'){
+  setGearOpen(false);
+  if(armed==='restore'&&pendingRestoreText){
+    applyRestoreJsonText(pendingRestoreText,pendingRestoreFileName);
+  }else{
+    triggerLoadBackupFile();
+  }
+  return;
+}
+if(b.id==='gearBtn'){
+  setGearOpen(!gearOpen);
+  return;
+}
+if(b.id==='quickSaveBackupBtn'){
+  setGearOpen(false);
+  saveBackupJson();
+  return;
+}
+if(b.id==='quickLoadBackupBtn'){
+  if(armed==='restore'&&pendingRestoreText){
+    setGearOpen(false);
+    applyRestoreJsonText(pendingRestoreText,pendingRestoreFileName);
+  }else{
+    triggerLoadBackupFile();
+  }
+  return;
+}
+if(gearOpen&&!b.closest('#gearMenu'))setGearOpen(false);
+const d=b.dataset;
+if(d.tab){
+  tab=d.tab;edit=null;msg='';setArm('');
+  if(tab!=='event')expandedShopKey='';
+  if(tab!=='newtab')expandedMachineKey='';
+  if(tab==='add'){counterOpen=false;form=blank();koyaku=normKoyaku(form.koyaku);}
+  if(tab==='list'){day=ymd(new Date());month=day.slice(0,7);all=false;filterType='all';filterQuery='';}
+  if(tab==='newtab')checkTodayNewMachines(false);
+  if(tab==='event'){
+    shopEvents=pruneEndedEvents(shopEvents);
+    syncEvePopupState(false);
+  }
+  render();scrollTo(0,0);
+  if(tab==='newtab')await fetchLiveNewMachines(true);
+  if(tab==='event')await fetchLiveShopEvents(true);
+}
+else if(b.id==='dismissTodayAlertBtn'){alertDismissedDate=ymd(new Date());render();}
+else if(b.id==='dismissEveAlertBtn'){eveAlertDismissedDate=ymd(new Date());popupOpen=false;render();}
+else if(b.id==='toggleOnlyWatchedBtn'){
+  eventOnlyWatched=!eventOnlyWatched;
+  eventAreaFilter=eventOnlyWatched?'none':'all';
+  expandedShopKey='';
+  msg='';
+  render();
+}
+else if(d.togglewatch){
+  toggleWatchedShop(d.togglewatch);
+  syncEvePopupState(false);
+  render();
+}
+else if(b.id==='toggleSelectedWatchBtn'){
+  const chosen=$('watchShopSelect')?.value||selectedWatchPickerShop;
+  selectedWatchPickerShop=chosen;
+  if(chosen){
+    toggleWatchedShop(chosen);
+    syncEvePopupState(false);
+    render();
+  }
+}
+else if(b.id==='deleteSelectedCustomShopBtn'){
+  const chosen=$('watchShopSelect')?.value||selectedWatchPickerShop;
+  selectedWatchPickerShop=chosen;
+  if(!chosen||!isCustomShopName(chosen)){
+    setArm('');
+    render();
+    return;
+  }
+  if(armed==='delCustomShop'){
+    setArm('');
+    deleteCustomShopByName(chosen);
+  }else{
+    setArm('delCustomShop');
+  }
+  render();
+}
+else if(b.id==='addCustomShopBtn'){
+  if($('customShopName'))customShopDraftName=$('customShopName').value;
+  if($('customShopDays'))customShopDraftDays=$('customShopDays').value;
+  if($('customShopAnni'))customShopDraftAnni=$('customShopAnni').value;
+  addCustomShopFromDraft();
+}
+else if(b.id==='saveNotifyTimeBtn'){
+  const val=$('eveNotifyTime')?.value??db.eveNotifyTime;
+  saveEveNotifyTime(val);
+}
+else if(b.id==='checkTodayReleaseBtn'){checkTodayNewMachines(true);render();}
+else if(d.efilter){eventOnlyWatched=false;eventAreaFilter=d.efilter;expandedShopKey='';msg='';render();}
+else if(d.shopkey){expandedShopKey=expandedShopKey===d.shopkey?'':d.shopkey;msg='';render();}
+else if(d.closeShop){expandedShopKey='';render();}
+else if(b.id==='refreshEventBtn'){expandedShopKey='';await fetchLiveShopEvents(false);}
+else if(d.useshop){
+  edit=null;
+  counterOpen=false;
+  popupOpen=false;
+  expandedShopKey='';
+  expandedMachineKey='';
+  const mName=d.usemachine||'';
+  const mType=mName?inferMachineType(mName,d.usetype||''):(blank().type);
+  form={...blank(),type:mType,shop:d.useshop,name:mName,koyaku:emptyKoyaku()};
+  koyaku=emptyKoyaku();
+  tab='add';
+  msg=mName?`店舗「${d.useshop}」と機種「${mName}」を入力欄にセットしました。`:`店舗「${d.useshop}」を入力欄にセットしました。`;
+  render();
+  scrollTo(0,0);
+}
+else if(d.nym){newYmFilter=d.nym;expandedMachineKey='';msg='';render();}
+else if(d.ntype){newTypeFilter=d.ntype;expandedMachineKey='';msg='';render();}
+else if(b.id==='refreshNewBtn'){expandedMachineKey='';await fetchLiveNewMachines(false);}
+else if(d.mkey){expandedMachineKey=expandedMachineKey===d.mkey?'':d.mkey;msg='';render();}
+else if(d.closeMachine){expandedMachineKey='';render();}
+else if(d.usemachine){
+  edit=null;
+  counterOpen=false;
+  popupOpen=false;
+  expandedMachineKey='';
+  const mType=inferMachineType(d.usemachine,d.usetype||'');
+  form={...blank(),type:mType,name:d.usemachine,koyaku:emptyKoyaku()};
+  koyaku=emptyKoyaku();
+  tab='add';
+  msg=`「${d.usemachine}」を入力欄にセットしました。`;
+  render();
+  scrollTo(0,0);
+}
+else if(d.period){statsPeriod=d.period;msg='';setArm('');render()}
+else if(d.theme){db.theme=['auto','light','dark'].includes(d.theme)?d.theme:'auto';applyTheme();setArm('');msg=save()?'テーマを保存しました。':'保存できませんでした。';render()}
+else if(d.ftype){
+  filterType=d.ftype;
+  render();
+}
+else if(d.day){day=d.day;msg='';setArm('');render()}
+else if(d.move){
+  ensureCalDate();
+  const [y,m]=month.split('-').map(Number);
+  const nextMonthDate=new Date(y,m-1+ +d.move,1);
+  const nextMonth=ymd(nextMonthDate).slice(0,7);
+  const [ny,nm]=nextMonth.split('-').map(Number);
+  const maxDay=new Date(ny,nm,0).getDate();
+  const curDayNum=Number(day.slice(8,10))||1;
+  const clampedDay=String(Math.min(curDayNum,maxDay)).padStart(2,'0');
+  month=nextMonth;
+  day=nextMonth+'-'+clampedDay;
+  msg='';setArm('');render();
+}
+else if(b.id==='dayAdd'){ensureCalDate();edit=null;counterOpen=false;form={...blank(),date:day,koyaku:emptyKoyaku()};koyaku=emptyKoyaku();tab='add';msg='';setArm('');render();scrollTo(0,0)}
+else if(b.id==='allBtn'){all=!all;msg='';setArm('');render()}
+else if(b.id==='filteredCsvBtn'){
+  const rows=filteredAllList();
+  downloadFile(toCsv(rows),`pachi-tracker-filtered-${nowStampFile()}.csv`,'text/csv;charset=utf-8');
+  setArm('');msg=`絞り込み結果（${rows.length}件）をCSV出力しました。`;render();
+}
+else if(b.id==='toggleCounterBtn'){syncFormFromDom();counterOpen=!counterOpen;render();}
+else if(d.kgame){
+  koyaku.games=Math.max(0,koyaku.games+(+d.kgame||0));
+  updateKoyakuLive();
+}
+else if(d.kinc){
+  const k=d.kinc;
+  if(k in koyaku&&k!=='games'){
+    koyaku[k]=Math.max(0,koyaku[k]+(+d.d||0));
+    updateKoyakuLive();
+  }
+}
+else if(b.id==='applyKoyakuBtn'){
+  syncFormFromDom();
+  const lines=KOYAKU_ITEMS.map(it=>`・${it.label}(${it.star})：${koyaku[it.key]}回（実測 ${rateStr(koyaku[it.key],koyaku.games)}）`);
+  const summary=`[子役 ${koyaku.games}G]\n`+lines.join('\n');
+  const cleanedMemo=form.memo.replace(/(?:^|\n)\[子役 \d+G\][\s\S]*?(?=(?:\n\[子役 \d+G\])|$)/g,'').trim();
+  form.memo=cleanedMemo?`${cleanedMemo}\n${summary}`:summary;
+  if($('memo')){$('memo').value=form.memo;$('memo').rows=Math.min(10,Math.max(2,form.memo.split('\n').length));}
+}
+else if(b.id==='resetKoyakuBtn'){
+  resetKoyaku();
+  updateKoyakuLive();
+}
+else if(d.pick){syncFormFromDom();form[d.pick]=d.v;render()}
+else if(d.setamt){
+  syncFormFromDom();
+  const addAmt=+d.v||0;
+  if(addAmt===0){
+    form[d.setamt]='';
+  }else{
+    const cur=+(cleanInt(form[d.setamt])||0);
+    form[d.setamt]=String(cur+addAmt);
+  }
+  if($(d.setamt))$(d.setamt).value=form[d.setamt];
+  preview();
+}
+else if(d.edit){
+  edit=d.edit;
+  const target=db.rec.find(r=>r.id===edit);
+  if(target){
+    counterOpen=false;
+    koyaku=normKoyaku(target.koyaku);
+    form={...blank(),...target,startCount:target.startCount?String(target.startCount):'',in:target.in?String(target.in):'',out:target.out?String(target.out):'',koyaku:normKoyaku(target.koyaku)};
+    tab='add';msg='';setArm('');render();scrollTo(0,0);
+  }
+}
+else if(d.dup){
+  const target=db.rec.find(r=>r.id===d.dup);
+  if(target){
+    edit=null;
+    counterOpen=false;
+    koyaku=normKoyaku(target.koyaku);
+    form={...blank(),type:target.type,name:target.name,machineNo:target.machineNo||'',startCount:target.startCount?String(target.startCount):'',shop:target.shop,memo:target.memo,koyaku:normKoyaku(target.koyaku)};
+    tab='add';msg='記録を複製しました。収支や遊技日を調整して保存してください。';setArm('');render();scrollTo(0,0);
+  }
+}
+else if(d.del){
+  if(armed===d.del){
+    const prev=[...db.rec];
+    db.rec=db.rec.filter(r=>r.id!==d.del);
+    if(lastTouched?.id===d.del)lastTouched=null;
+    setArm('');
+    if(!save()){db.rec=prev;msg='削除を保存できませんでした。';}else{msg='';}
+  }else{
+    setArm(d.del);
+  }
+  render();
+}
+else if(b.id==='saveBtn'){
+ syncFormFromDom();
+ const dateVal=form.date;
+ if(!isDate(dateVal)||!form.name.trim()){msg='正しい遊技日と機種名を入力してください。';render();scrollTo(0,0);return}
+ const prevItem=edit?db.rec.find(x=>x.id===edit):null;
+ const r=normRec({...form,date:dateVal,id:edit||uid(),seq:prevItem?.seq||seqCounter++,koyaku:normKoyaku(koyaku)});
+ if(edit)db.rec=db.rec.map(x=>x.id===edit?r:x);else db.rec.push(r);
+ lastTouched=r;
+ koyaku=emptyKoyaku();
+ counterOpen=false;
+ db.fileTime=nowStampJp();
+ msg=save()?'保存しました。':'このブラウザでは保存できません。通常モードで開き直してください。';edit=null;tab='home';render();scrollTo(0,0)}
+else if(b.id==='budgetBtn'){db.budget=Math.max(0,Math.round(+(cleanInt($('budget').value)||0)));db.fileTime=nowStampJp();setArm('');msg=save()?'上限を保存しました。':'保存できませんでした。';render()}
+else if(b.id==='clearAllBtn'){
+  if(armed==='clearAll'){
+    const prevRec=[...db.rec];
+    db.rec=[];
+    lastTouched=null;
+    db.fileTime=nowStampJp();
+    setArm('');
+    if(!save()){db.rec=prevRec;msg='消去を保存できませんでした。';}else{msg='すべての記録を消去しました。';}
+  }else{
+    setArm('clearAll');
+  }
+  render();
+}
+});
+
+setInterval(()=>{
+  const prevPopup=popupOpen;
+  syncEvePopupState(false);
+  if(prevPopup!==popupOpen)renderEvePopup();
+},30000);
+
+form=blank();
+checkTodayNewMachines(false);
+syncEvePopupState(false);
+render();
+if(!autoFetchedOnce){
+  autoFetchedOnce=true;
+  Promise.allSettled([fetchLiveNewMachines(true),fetchLiveShopEvents(true)]);
+}
+</script>
+</body>
+</html>
