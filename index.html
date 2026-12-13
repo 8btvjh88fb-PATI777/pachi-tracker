@@ -738,68 +738,35 @@ async function fetchLiveNewMachines(silent=false){
   if(newLoading)return;
   newLoading=true;
   if(tab==='newtab')render();
-  const sources=[
-    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://p-town.dmm.com/machines/new_calendar'),
-    'https://api.allorigins.win/raw?url='+encodeURIComponent('https://www.p-world.co.jp/database/machine/introduce_calendar.cgi')
-  ];
-  let parsed=[];
-  for(const url of sources){
-    try{
-      const ctrl=new AbortController();
-      const timer=setTimeout(()=>ctrl.abort(),4500);
-      const res=await fetch(url,{signal:ctrl.signal});
-      clearTimeout(timer);
-      if(!res.ok)continue;
-      const html=await res.text();
-      const doc=new DOMParser().parseFromString(html,'text/html');
-      const text=doc.body?.innerText||'';
-      const found=[];
-      const lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
-      let curYm=monthOffsetYm(0),curDate='12/21',curType='スロット';
-      for(const ln of lines){
-        const dm=ln.match(/(202\d)[年\/\-](0?\d)[月\/\-](0?\d)/);
-        if(dm){
-          curYm=`${dm[1]}-${String(dm[2]).padStart(2,'0')}`;
-          curDate=`${String(dm[2]).padStart(2,'0')}/${String(dm[3]).padStart(2,'0')}`;
-          continue;
-        }
-        if(/^パチンコ$/.test(ln)){curType='パチンコ';continue;}
-        if(/^(パチスロ|スロット|スマスロ)$/.test(ln)){curType='スロット';continue;}
-        if(!isWithinTwoMonthsAhead(curYm))continue;
-        if(ln.length>=3&&ln.length<=45&&!ln.includes('カレンダー')&&!ln.includes('スケジュール')&&!ln.includes('ページ')){
-          if(/^(スマスロ|L|e|P|ぱちスロ|LB|PA|PLT)/.test(ln)&&found.length<50){
-            const inferredType=/^(e|P|PA|PLT)/.test(ln)?'パチンコ':'スロット';
-            found.push({
-              ym:curYm,
-              date:curDate,
-              type:inferredType,
-              name:ln,
-              maker:'メーカー確認中',
-              spec:'最新スケジュール自動取得'
-            });
-          }
-        }
-      }
-      if(found.length>=5){
-        parsed=pruneBeyondTwoMonths(found);
-        break;
-      }
-    }catch(_e){}
-  }
-  newLoading=false;
-  const now=new Date();
-  const stamp=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-  if(parsed.length>=5){
+  try{
+    const res=await fetch('./data/new-machines.json?t='+Date.now(),{cache:'no-store'});
+    if(!res.ok)throw new Error('JSON feed not found');
+    const payload=await res.json();
+    if(!Array.isArray(payload.machines)||payload.machines.length<5)throw new Error('Invalid machine data');
+    const parsed=pruneBeyondTwoMonths(payload.machines.map(m=>({
+      ym:String(m.ym||''),
+      date:String(m.date||''),
+      type:m.type==='パチンコ'?'パチンコ':'スロット',
+      name:String(m.name||'').trim(),
+      maker:String(m.maker||'メーカー確認中'),
+      spec:String(m.spec||'導入予定')
+    })).filter(m=>m.name&&/^\d{4}-\d{2}$/.test(m.ym)&&/^\d{1,2}\/\d{1,2}$/.test(m.date)));
+    if(parsed.length<5)throw new Error('No valid machines');
     newMachines=parsed;
-    newSyncedAt=`${stamp} 2か月先まで更新済み`;
-    if(!silent)msg=`当月〜2か月先の新台スケジュール（${parsed.length}機種）を更新しました。`;
-  }else{
+    const updated=payload.updated_at?new Date(payload.updated_at):new Date();
+    const stamp=Number.isNaN(updated.getTime())?'更新日時不明':`${updated.getFullYear()}/${updated.getMonth()+1}/${updated.getDate()} ${String(updated.getHours()).padStart(2,'0')}:${String(updated.getMinutes()).padStart(2,'0')}`;
+    newSyncedAt=`${stamp} 自動更新済み`;
+    if(!silent)msg=`最新機種情報を更新しました（${parsed.length}機種）。`;
+  }catch(_e){
+    // 初回GitHub設定前や通信失敗時も、従来の機種一覧を消さずに表示する
     newMachines=pruneBeyondTwoMonths(newMachines.length?newMachines:[...INITIAL_NEW_MACHINES]);
-    newSyncedAt=`${stamp} 2か月先まで反映済み（外部取得未反映）`;
-    if(!silent)msg='外部通信制限のため当月〜2か月先の新台リストを表示しています。';
+    newSyncedAt='自動更新データ未取得（前回の機種一覧を表示中）';
+    if(!silent)msg='自動更新データを取得できませんでした。時間をおいて再度お試しください。';
+  }finally{
+    newLoading=false;
+    checkTodayNewMachines(false);
+    if(tab==='newtab'||tab==='home')render();
   }
-  checkTodayNewMachines(false);
-  if(tab==='newtab'||tab==='home')render();
 }
 
 function koyakuHtml(){
@@ -1034,7 +1001,7 @@ const next2Label=monthLabelShort(monthOffsetYm(2))+'(2か月先)';
 const notifyStatus=typeof Notification==='undefined'?'画面表示のみ':Notification.permission==='granted'?'通知ON':'通知未許可';
 return `${todayReleaseBannerHtml()}<div class="card">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-<div><b>新台カレンダー（当月〜2か月先）</b><div class="s">${newLoading?'最新情報を自動取得中...':esc(newSyncedAt)} / ${esc(notifyStatus)}</div></div>
+<div><b>新台カレンダー（当月〜2か月先）</b><div class="s">毎日午前6時に自動更新 / ${newLoading?'最新情報を自動取得中...':esc(newSyncedAt)} / ${esc(notifyStatus)}</div></div>
 <button type="button" id="refreshNewBtn" ${newLoading?'disabled':''}>${newLoading?'更新中...':'再取得'}</button>
 </div>
 <div class="two" style="margin-top:8px">
