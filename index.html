@@ -787,6 +787,27 @@ function getAllShopNames(){
   return [...new Set([...Object.keys(dir),...db.watchedShops])];
 }
 
+function isCustomShopName(shopName){
+  const target=String(shopName||'').trim();
+  if(!target)return false;
+  return db.customShops.some(x=>String(x?.name||'').trim()===target);
+}
+
+function deleteCustomShopByName(shopName){
+  const target=String(shopName||'').trim();
+  if(!target||!isCustomShopName(target))return false;
+  db.customShops=db.customShops.filter(x=>String(x?.name||'').trim()!==target);
+  db.watchedShops=db.watchedShops.filter(s=>s!==target);
+  if(expandedShopKey.includes(`_${target}_`))expandedShopKey='';
+  const remaining=getAllShopNames();
+  selectedWatchPickerShop=remaining[0]||'';
+  db.fileTime=nowStampJp();
+  save();
+  syncEvePopupState(false);
+  msg=`オリジナル店舗「${target}」を選択画面・登録一覧から削除しました。`;
+  return true;
+}
+
 function isWatchedShop(shopName){
   return db.watchedShops.includes(String(shopName||'').trim());
 }
@@ -833,6 +854,7 @@ function addCustomShopFromDraft(){
   customShopDraftName='';
   customShopDraftDays='';
   customShopDraftAnni='';
+  if(armed==='delCustomShop')setArm('');
   db.fileTime=nowStampJp();
   save();
   syncEvePopupState(false);
@@ -1724,6 +1746,8 @@ function renderWatchedShopsCard(){
   if(!selectedWatchPickerShop||!allShops.includes(selectedWatchPickerShop)){
     selectedWatchPickerShop=allShops[0]||'';
   }
+  const canDeleteSelected=isCustomShopName(selectedWatchPickerShop);
+  const delArmed=armed==='delCustomShop';
   return `<div class="card" style="margin-top:8px">
 <div><b>前日告知の対象店舗（${db.watchedShops.length}店登録中）</b></div>
 <div class="s" style="margin-top:4px">登録店舗の「明日（${esc(tmMmDd)}）の強い日・特定日・イベント」を指定時刻以降にポップアップ表示します。</div>
@@ -1732,9 +1756,10 @@ ${db.watchedShops.length
   :`<div class="s" style="margin-top:8px">まだ登録店舗がありません。下から選んで追加してください。</div>`}
 <label for="watchShopSelect">既存リストから追加・切替</label>
 <div class="watch-select-row">
-<select id="watchShopSelect">${allShops.map(s=>`<option value="${esc(s)}"${s===selectedWatchPickerShop?' selected':''}>${esc(s)}${isWatchedShop(s)?'（登録中）':''}</option>`).join('')}</select>
+<select id="watchShopSelect">${allShops.map(s=>`<option value="${esc(s)}"${s===selectedWatchPickerShop?' selected':''}>${esc(s)}${isCustomShopName(s)?' [オリジナル]':''}${isWatchedShop(s)?'（登録中）':''}</option>`).join('')}</select>
 <button type="button" id="toggleSelectedWatchBtn">追加 / 解除</button>
 </div>
+${canDeleteSelected?`<button type="button" class="secondary danger" id="deleteSelectedCustomShopBtn">${delArmed?'本当に削除':'選択を削除'}</button>`:''}
 <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
 <div><b>オリジナル店舗を追加</b></div>
 <label for="customShopName">店舗名</label>
@@ -1769,7 +1794,7 @@ return `${tomorrowAlertBannerHtml()}<div class="card">
 <button type="button" id="refreshEventBtn" ${eventLoading?'disabled':''}>${eventLoading?'更新中...':'更新'}</button>
 </div>
 <div style="margin-top:10px">
-<button type="button" class="${eventOnlyWatched?'on':''}" style="margin-top:0;width:100%" id="toggleOnlyWatchedBtn">登録店舗のみ（${db.watchedShops.length}店）</button>
+<button type="button" class="${eventOnlyWatched?'on':''}" style="margin-top:0;width:100%" id="toggleOnlyWatchedBtn">設定の登録店のみ</button>
 </div>
 <div class="cgrid" style="margin-top:8px">${[['all','栃木全域'],['oyama','小山市'],['kenou','宇都宮・県央'],['other','栃木・県北ほか']].map(([k,label])=>`<button type="button" class="${!eventOnlyWatched&&eventAreaFilter===k?'on':''}" data-efilter="${k}">${label}</button>`).join('')}</div>
 </div>
@@ -1911,6 +1936,8 @@ document.addEventListener('change',e=>{
   }
   if(id==='watchShopSelect'){
     selectedWatchPickerShop=e.target.value;
+    if(armed==='delCustomShop')setArm('');
+    render();
     return;
   }
   if(id==='eveNotifyTime'){
@@ -2032,6 +2059,22 @@ else if(b.id==='toggleSelectedWatchBtn'){
     syncEvePopupState(false);
     render();
   }
+}
+else if(b.id==='deleteSelectedCustomShopBtn'){
+  const chosen=$('watchShopSelect')?.value||selectedWatchPickerShop;
+  selectedWatchPickerShop=chosen;
+  if(!chosen||!isCustomShopName(chosen)){
+    setArm('');
+    render();
+    return;
+  }
+  if(armed==='delCustomShop'){
+    setArm('');
+    deleteCustomShopByName(chosen);
+  }else{
+    setArm('delCustomShop');
+  }
+  render();
 }
 else if(b.id==='addCustomShopBtn'){
   if($('customShopName'))customShopDraftName=$('customShopName').value;
