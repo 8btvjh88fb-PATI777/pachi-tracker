@@ -1203,29 +1203,6 @@ function checkTodayNewMachines(forceToast=false){
   return todayList;
 }
 
-function saveEveNotifyTime(rawVal){
-  const nextTime=normalizeTimeOrEmpty(rawVal);
-  db.eveNotifyTime=nextTime;
-  db.fileTime=nowStampJp();
-  save();
-  if(!nextTime){
-    popupOpen=false;
-    msg='前日通知時刻を未指定にしました（ポップアップ通知は停止中）。';
-    render();
-    return;
-  }
-  const hasAlerts=getTomorrowAlerts().length>0;
-  if(hasReachedEveNotifyTime()&&hasAlerts){
-    eveAlertDismissedDate='';
-    popupOpen=true;
-    msg=`前日通知時刻を ${nextTime} に設定しました（現在時刻を過ぎているためポップアップを表示します）。`;
-  }else{
-    popupOpen=false;
-    msg=`前日通知時刻を ${nextTime} に設定しました。${nextTime} 以降に前日予定があるとポップアップ表示します。`;
-  }
-  render();
-}
-
 const resetKoyaku=()=>{koyaku=emptyKoyaku();};
 const rateStr=(cnt,games)=>cnt>0&&games>0?`1/${(games/cnt).toFixed(1)}`:'—';
 
@@ -1731,12 +1708,13 @@ function todayReleaseBannerHtml(){
 }
 
 function renderNotifySettingsCard(){
-  const timeText=db.eveNotifyTime?`通知時刻：${db.eveNotifyTime}（${hasReachedEveNotifyTime()?'表示対象時刻':'指定時刻前'}）`:'通知時刻：未指定（オフ）';
+  const statusText=db.eveNotifyTime
+    ?`保存済み：${db.eveNotifyTime}（${hasReachedEveNotifyTime()?'表示対象時刻':'指定時刻前'}）`
+    :'保存済み：オフ（未指定）';
   return `<div class="notify-box">
-<label for="eveNotifyTime" style="margin-top:0">通知時刻（空にするとオフ）</label>
+<label for="eveNotifyTime" style="margin-top:0">通知時刻（変更すると自動保存／空欄でオフ）</label>
 <input type="time" id="eveNotifyTime" value="${esc(db.eveNotifyTime)}">
-<div class="s" style="margin-top:6px">${esc(timeText)}</div>
-<button type="button" class="primary" id="saveNotifyTimeBtn">時刻を保存</button>
+<div class="s" id="eveNotifyStatus" style="margin-top:6px;font-weight:700">${esc(statusText)}</div>
 </div>`;
 }
 
@@ -1945,7 +1923,7 @@ document.addEventListener('change',e=>{
     db.fileTime=nowStampJp();
     save();
     syncEvePopupState(false);
-    renderEvePopup();
+    render();
     return;
   }
   if(tab==='add'&&form&&id in form){
@@ -2081,10 +2059,6 @@ else if(b.id==='addCustomShopBtn'){
   if($('customShopDays'))customShopDraftDays=$('customShopDays').value;
   if($('customShopAnni'))customShopDraftAnni=$('customShopAnni').value;
   addCustomShopFromDraft();
-}
-else if(b.id==='saveNotifyTimeBtn'){
-  const val=$('eveNotifyTime')?.value??db.eveNotifyTime;
-  saveEveNotifyTime(val);
 }
 else if(b.id==='checkTodayReleaseBtn'){checkTodayNewMachines(true);render();}
 else if(d.efilter){eventOnlyWatched=false;eventAreaFilter=d.efilter;expandedShopKey='';msg='';render();}
