@@ -92,8 +92,7 @@ nav button.on{background:var(--accent);color:var(--on);font-weight:700}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 24%,var(--card));margin-right:6px}
 .notify-box{border:1px solid var(--line);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--card) 94%,var(--bg));margin-top:8px}
 .watch-select-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:6px}
-.notify-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin-top:6px}
-.watch-select-row button,.notify-row button{white-space:nowrap;padding:8px 12px;font-size:14px}
+.watch-select-row button{white-space:nowrap;padding:8px 12px;font-size:14px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" media="print" onload="this.media='all'">
 </head>
@@ -1711,9 +1710,8 @@ function todayReleaseBannerHtml(){
 function renderNotifySettingsCard(){
   return `<div class="notify-box">
 <label for="eveNotifyTime" style="margin-top:0">通知時刻</label>
-<div class="notify-row">
+<div class="watch-select-row">
 <input type="time" id="eveNotifyTime" value="${esc(db.eveNotifyTime)}">
-<button type="button" class="on" id="confirmEveNotifyTimeBtn" aria-label="時刻設定を確定">✓</button>
 <button type="button" id="clearEveNotifyTimeBtn">通知なし</button>
 </div>
 </div>`;
@@ -1907,6 +1905,27 @@ document.addEventListener('input',e=>{
   }
 });
 
+function commitEveNotifyTimeFromInput(el,showInvalidMsg=false){
+  if(!el)return;
+  const rawVal=el.value??'';
+  const norm=normalizeTimeOrEmpty(rawVal);
+  if(rawVal.trim()!==''&&!norm){
+    if(showInvalidMsg){
+      msg='正しい時刻（HH:MM）を指定してください。';
+      render();
+    }
+    return;
+  }
+  if(db.eveNotifyTime!==norm){
+    db.eveNotifyTime=norm;
+    db.fileTime=nowStampJp();
+    save();
+  }
+  el.value=norm;
+  syncEvePopupState(false);
+  renderEvePopup();
+}
+
 document.addEventListener('change',e=>{
   const id=e.target.id;
   if(id==='budget'){
@@ -1920,6 +1939,7 @@ document.addEventListener('change',e=>{
     return;
   }
   if(id==='eveNotifyTime'){
+    commitEveNotifyTimeFromInput(e.target,false);
     return;
   }
   if(tab==='add'&&form&&id in form){
@@ -1927,7 +1947,13 @@ document.addEventListener('change',e=>{
     else if(id==='machineNo'){form[id]=e.target.value.normalize('NFKC').trim();e.target.value=form[id];}
     else form[id]=e.target.value;
   }
-});
+},true);
+
+document.addEventListener('blur',e=>{
+  if(e.target?.id==='eveNotifyTime'){
+    commitEveNotifyTimeFromInput(e.target,false);
+  }
+},true);
 
 document.addEventListener('click',async e=>{
 if(e.target.id==='evePopupBackdrop'){
@@ -2010,22 +2036,6 @@ if(d.tab){
   render();scrollTo(0,0);
   if(tab==='newtab')await fetchLiveNewMachines(true);
   if(tab==='event')await fetchLiveShopEvents(true);
-}
-else if(b.id==='confirmEveNotifyTimeBtn'){
-  const rawVal=$('eveNotifyTime')?.value??'';
-  const norm=normalizeTimeOrEmpty(rawVal);
-  if(rawVal.trim()!==''&&!norm){
-    msg='正しい時刻（HH:MM）を指定してください。';
-    render();
-    return;
-  }
-  db.eveNotifyTime=norm;
-  if($('eveNotifyTime'))$('eveNotifyTime').value=norm;
-  db.fileTime=nowStampJp();
-  save();
-  syncEvePopupState(false);
-  msg=norm?`通知時刻を ${norm} に設定しました。`:'通知時刻を空欄（通知なし）に設定しました。';
-  render();
 }
 else if(b.id==='clearEveNotifyTimeBtn'){
   db.eveNotifyTime='';
@@ -2260,4 +2270,3 @@ if(!autoFetchedOnce){
 </script>
 </body>
 </html>
-```[cite: 1]
