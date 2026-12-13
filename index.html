@@ -1708,13 +1708,12 @@ function todayReleaseBannerHtml(){
 }
 
 function renderNotifySettingsCard(){
-  const statusText=db.eveNotifyTime
-    ?`保存済み：${db.eveNotifyTime}（${hasReachedEveNotifyTime()?'表示対象時刻':'指定時刻前'}）`
-    :'保存済み：オフ（未指定）';
   return `<div class="notify-box">
-<label for="eveNotifyTime" style="margin-top:0">通知時刻（変更すると自動保存／空欄でオフ）</label>
+<label for="eveNotifyTime" style="margin-top:0">通知時刻</label>
+<div class="watch-select-row">
 <input type="time" id="eveNotifyTime" value="${esc(db.eveNotifyTime)}">
-<div class="s" id="eveNotifyStatus" style="margin-top:6px;font-weight:700">${esc(statusText)}</div>
+<button type="button" id="clearEveNotifyTimeBtn">通知なし</button>
+</div>
 </div>`;
 }
 
@@ -2014,6 +2013,15 @@ if(d.tab){
   render();scrollTo(0,0);
   if(tab==='newtab')await fetchLiveNewMachines(true);
   if(tab==='event')await fetchLiveShopEvents(true);
+}
+else if(b.id==='clearEveNotifyTimeBtn'){
+  db.eveNotifyTime='';
+  if($('eveNotifyTime'))$('eveNotifyTime').value='';
+  db.fileTime=nowStampJp();
+  save();
+  syncEvePopupState(false);
+  msg='通知時刻を空欄（通知なし）にしました。';
+  render();
 }
 else if(b.id==='dismissTodayAlertBtn'){alertDismissedDate=ymd(new Date());render();}
 else if(b.id==='dismissEveAlertBtn'){eveAlertDismissedDate=ymd(new Date());popupOpen=false;render();}
