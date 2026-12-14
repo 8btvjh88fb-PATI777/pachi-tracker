@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P-WORLDの新台スケジュールから当月〜2か月先の機種を取得する。"""
+"""P-WORLDの新台スケジュールから当月〜2か月先の機種を取得・調査する。"""
 from __future__ import annotations
 
 import json
@@ -7,6 +7,7 @@ import re
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -62,159 +63,87 @@ def fetch_html(session: requests.Session, url: str, retries: int = 2) -> str:
     raise last_exc
 
 
-def infer_type(text: str, fallback: str) -> str:
-    if re.search(r"(パチンコ|スマパチ|デジパチ|甘デジ|ライトミドル|1/|大当り確率|\b(e|P|PA|PLT)[A-Za-zァ-ヶ一-龠])", text):
-        return "パチンコ"
-    if re.search(r"(パチスロ|スロット|スマスロ|AT|ART|BT|機械割|\bL[A-Za-zァ-ヶ一-龠])", text):
-        return "スロット"
-    return fallback
+def extract_navigation_hints(html: str, base_url: str) -> list[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    hints: list[str] = []
+
+    for opt in soup.find_all("option"):
+        val = (opt.get("value") or "").strip()
+        txt = clean(opt.get_text(" "))
+        if val or txt:
+            hints.append(f"option: value={val!r}, text={txt!r}")
+
+    for form in soup.find_all("form"):
+        action = urljoin(base_url, (form.get("action") or "").strip())
+        method = (form.get("method") or "GET").upper()
+        inputs = [
+            f"{inp.get('name')}={inp.get('value')}"
+            for inp in form.find_all(["input", "select"])
+            if inp.get("name")
+        ]
+        hints.append(f"form: {method} {action} [{', '.join(inputs)}]")
+
+    for a in soup.find_all("a", href=True):
+        href = urljoin(base_url, a["href"].strip())
+        txt = clean(a.get_text(" "))
+        if any(k in href.lower() or k in txt for k in ("calendar", "introduce", "month", "2026", "2027", "月", "新台")):
+            hints.append(f"link: text={txt!r} -> {href}")
+
+    # 重複を除いて先頭25件まで
+    uniq: list[str] = []
+    for h in hints:
+        if h not in uniq:
+            uniq.append(h)
+    return uniq[:25]
 
 
-def is_noise(line: str) -> bool:
-    noise_words = (
-        "新台スケジュール",
-        "導入予定機種一覧",
-        "過去の導入一覧",
-        "設置店舗",
-        "導入予定店",
-        "解析情報",
-        "スペック",
-        "メーカー",
-        "機種名",
-        "もっと見る",
-        "Copyright",
-    )
-    if len(line) < 3 or len(line) > 80:
-        return True
-    if any(w in line for w in noise_words):
-        return True
-    if re.fullmatch(r"[\d０-９/／\-年月日（）()・\s]+", line):
-        return True
-    return False
-
-
-def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> tuple[list[dict], dict]:
+def inspect_lines(html: str) -> list[str]:
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
     lines = [clean(x) for x in soup.get_text("\n").splitlines() if clean(x)]
+    out: list[str] = [f"総行数: {len(lines)}"]
 
-    cur_ym = default_ym
-    cur_date = ""
-    cur_type = "スロット"
-    found: list[dict] = []
-    date_hits = 0
-    candidate_samples: list[str] = []
+    hit_indices: list[int] = []
+    for idx, line in enumerate(lines):
+        if re.search(r"(20\d{2}年\s*\d{1,2}月\s*\d{1,2}日|\d{1,2}/\d{1,2}|導入予定|導入日)", line):
+            hit_indices.append(idx)
 
-    for line in lines:
-        if re.fullmatch(r"パチンコ|スマパチ", line):
-            cur_type = "パチンコ"
-            continue
-        if re.fullmatch(r"パチスロ|スロット|スマスロ", line):
-            cur_type = "スロット"
-            continue
-
-        ymd_m = re.search(r"(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日", line)
-        if ymd_m:
-            y, m, d = map(int, ymd_m.groups())
-            cur_ym = f"{y:04d}-{m:02d}"
-            cur_date = f"{m:02d}/{d:02d}"
-            date_hits += 1
-            continue
-
-        md_m = re.fullmatch(r"(?:導入日|導入開始日)?\s*(\d{1,2})/(\d{1,2})(?:\([月火水木金土日]\))?", line)
-        if md_m and cur_ym:
-            m, d = map(int, md_m.groups())
-            cur_date = f"{m:02d}/{d:02d}"
-            date_hits += 1
-            continue
-
-        if len(candidate_samples) < 12 and not is_noise(line):
-            candidate_samples.append(f"[ym={cur_ym},d={cur_date or '-'},t={cur_type}] {line}")
-
-        if not cur_date or cur_ym not in allowed_yms:
-            continue
-
-        if is_noise(line):
-            continue
-
-        m_type = infer_type(line, cur_type)
-        found.append({
-            "ym": cur_ym,
-            "date": cur_date,
-            "type": m_type,
-            "name": line,
-            "maker": "メーカー確認中",
-            "spec": "P-WORLD取得",
-        })
-
-    unique: dict[tuple[str, str, str, str], dict] = {}
-    for item in found:
-        unique[(item["ym"], item["date"], item["type"], item["name"])] = item
-
-    stats = {
-        "lines": len(lines),
-        "date_hits": date_hits,
-        "found": len(unique),
-        "samples": candidate_samples,
-    }
-    return list(unique.values()), stats
+    out.append(f"日付・導入系ヒット数: {len(hit_indices)}")
+    for idx in hit_indices[:6]:
+        start = max(0, idx - 3)
+        end = min(len(lines), idx + 6)
+        out.append(f"--- ヒット付近 (line {idx}) ---")
+        for j in range(start, end):
+            mark = ">>" if j == idx else "  "
+            out.append(f"{mark} [{j}] {lines[j]}")
+    return out
 
 
 def main() -> None:
     now = datetime.now(JST)
     months = [month_add(now.year, now.month, n) for n in range(3)]
-    allowed_yms = {f"{y:04d}-{m:02d}" for y, m in months}
-    machines: list[dict] = []
-    errors: list[str] = []
-    debug_logs: list[str] = []
+    target_yms = {f"{y:04d}-{m:02d}" for y, m in months}
 
-    urls: list[tuple[str, str]] = [(CALENDAR_URL, f"{now.year:04d}-{now.month:02d}")]
-    for year, month in months:
-        ym = f"{year:04d}-{month:02d}"
-        urls.append((f"{CALENDAR_URL}?year_month={ym}", ym))
-
+    print("対象年月:", sorted(target_yms))
     with requests.Session() as session:
-        for idx, (url, ym) in enumerate(urls):
-            if idx > 0:
-                time.sleep(1.5)
-            try:
-                html = fetch_html(session, url)
-                items, stats = parse_page(html, ym, allowed_yms)
-                machines.extend(items)
-                debug_logs.append(
-                    f"{ym} ({url}) -> 行数:{stats['lines']}, 日付一致:{stats['date_hits']}, 抽出:{stats['found']}"
-                )
-                for sample in stats["samples"][:5]:
-                    debug_logs.append(f"    例: {sample}")
-            except Exception as exc:
-                errors.append(f"{ym} ({url}): {exc}")
+        try:
+            html = fetch_html(session, CALENDAR_URL)
+        except Exception as exc:
+            print(f"基本URL取得エラー: {exc}")
+            raise SystemExit(0)
 
-    types = {m["type"] for m in machines}
-    if len(machines) < 5 or types != {"パチンコ", "スロット"}:
-        print("取得データが不十分なため、既存JSONは変更せず終了します。")
-        print(f"抽出合計: {len(machines)}件 / 種別: {sorted(types)}")
-        for line in debug_logs:
-            print(line)
-        for error in errors:
-            print(f"  エラー: {error}")
-        raise SystemExit(0)
+    for line in inspect_lines(html):
+        print(line)
 
-    machines.sort(key=lambda x: (x["ym"], x["date"], x["type"], x["name"]))
-    payload = {
-        "updated_at": now.isoformat(timespec="minutes"),
-        "source": CALENDAR_URL,
-        "range_months": 3,
-        "machines": machines,
-    }
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"{len(machines)}機種を更新しました。")
-    print(f"パチンコ: {sum(m['type']=='パチンコ' for m in machines)} / パチスロ: {sum(m['type']=='スロット' for m in machines)}")
-    if errors:
-        print("一部ページは取得できませんでした: " + "; ".join(errors))
+    print("--- ナビゲーション・月切替ヒント ---")
+    for hint in extract_navigation_hints(html, CALENDAR_URL):
+        print(" ", hint)
+
+    print("調査ログ出力のため、既存JSONは変更せず終了します。")
+    raise SystemExit(0)
 
 
 if __name__ == "__main__":
     main()
-
+    
