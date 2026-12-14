@@ -93,7 +93,7 @@ def is_noise(line: str) -> bool:
     return False
 
 
-def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> list[dict]:
+def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> tuple[list[dict], dict]:
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
@@ -103,6 +103,8 @@ def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> list[dict]:
     cur_date = ""
     cur_type = "スロット"
     found: list[dict] = []
+    date_hits = 0
+    candidate_samples: list[str] = []
 
     for line in lines:
         if re.fullmatch(r"パチンコ|スマパチ", line):
@@ -117,13 +119,18 @@ def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> list[dict]:
             y, m, d = map(int, ymd_m.groups())
             cur_ym = f"{y:04d}-{m:02d}"
             cur_date = f"{m:02d}/{d:02d}"
+            date_hits += 1
             continue
 
         md_m = re.fullmatch(r"(?:導入日|導入開始日)?\s*(\d{1,2})/(\d{1,2})(?:\([月火水木金土日]\))?", line)
         if md_m and cur_ym:
             m, d = map(int, md_m.groups())
             cur_date = f"{m:02d}/{d:02d}"
+            date_hits += 1
             continue
+
+        if len(candidate_samples) < 12 and not is_noise(line):
+            candidate_samples.append(f"[ym={cur_ym},d={cur_date or '-'},t={cur_type}] {line}")
 
         if not cur_date or cur_ym not in allowed_yms:
             continue
@@ -144,7 +151,14 @@ def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> list[dict]:
     unique: dict[tuple[str, str, str, str], dict] = {}
     for item in found:
         unique[(item["ym"], item["date"], item["type"], item["name"])] = item
-    return list(unique.values())
+
+    stats = {
+        "lines": len(lines),
+        "date_hits": date_hits,
+        "found": len(unique),
+        "samples": candidate_samples,
+    }
+    return list(unique.values()), stats
 
 
 def main() -> None:
@@ -153,6 +167,7 @@ def main() -> None:
     allowed_yms = {f"{y:04d}-{m:02d}" for y, m in months}
     machines: list[dict] = []
     errors: list[str] = []
+    debug_logs: list[str] = []
 
     urls: list[tuple[str, str]] = [(CALENDAR_URL, f"{now.year:04d}-{now.month:02d}")]
     for year, month in months:
@@ -165,15 +180,24 @@ def main() -> None:
                 time.sleep(1.5)
             try:
                 html = fetch_html(session, url)
-                machines.extend(parse_page(html, ym, allowed_yms))
+                items, stats = parse_page(html, ym, allowed_yms)
+                machines.extend(items)
+                debug_logs.append(
+                    f"{ym} ({url}) -> 行数:{stats['lines']}, 日付一致:{stats['date_hits']}, 抽出:{stats['found']}"
+                )
+                for sample in stats["samples"][:5]:
+                    debug_logs.append(f"    例: {sample}")
             except Exception as exc:
                 errors.append(f"{ym} ({url}): {exc}")
 
     types = {m["type"] for m in machines}
     if len(machines) < 5 or types != {"パチンコ", "スロット"}:
         print("取得データが不十分なため、既存JSONは変更せず終了します。")
+        print(f"抽出合計: {len(machines)}件 / 種別: {sorted(types)}")
+        for line in debug_logs:
+            print(line)
         for error in errors:
-            print(f"  - {error}")
+            print(f"  エラー: {error}")
         raise SystemExit(0)
 
     machines.sort(key=lambda x: (x["ym"], x["date"], x["type"], x["name"]))
@@ -193,4 +217,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-    
+
