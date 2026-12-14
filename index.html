@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PACHI TRACKER">
 <meta name="theme-color" content="#f2b01e">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23171a2b'/%3E%3Ccircle cx='90' cy='90' r='62' fill='none' stroke='%23f2b01e' stroke-width='8'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='72' fill='%23f2b01e'%3E777%3C/text%3E%3C/svg%3E">
 <title>PACHI TRACKER Mobile</title>
 <style>
@@ -2661,6 +2662,13 @@ render();
 if(!autoFetchedOnce){
   autoFetchedOnce=true;
   Promise.allSettled([fetchLiveNewMachines(true),fetchLiveShopEvents(true)]);
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA service worker registration failed:', err));
+  });
 }
 </script>
 </body>
