@@ -72,7 +72,7 @@ button.on,.primary{background:var(--accent);color:var(--on);border-color:var(--a
 input.money{font:700 30px var(--num);text-align:right}
 nav{position:fixed;inset:auto 0 0;z-index:30;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 nav button{flex:1;max-width:96px;border:0;border-radius:0;min-height:60px;padding:0;font-size:12px;font-weight:600;white-space:nowrap;color:var(--fg);cursor:pointer}
-nav button.on{box-shadow:inset 0 3px 0 var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 18%,var(--card))}
+nav button.on{color:var(--fg);box-shadow:inset 0 3px 0 var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 18%,var(--card))}
 nav button.add span{display:inline-block;background:var(--accent);color:var(--on);font-weight:700;font-size:14px;padding:9px 12px;border-radius:999px}
 .savebar{position:sticky;bottom:calc(61px + env(safe-area-inset-bottom,0px));z-index:20;padding:6px 0;background:var(--bg)}
 .savebar .primary{margin-top:0;min-height:52px}
@@ -93,8 +93,8 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 .popup-dialog{width:100%;max-width:420px;max-height:82dvh;overflow-y:auto;background:var(--card);color:var(--fg);border:2px solid var(--plus);border-radius:14px;padding:16px;box-shadow:0 18px 42px rgba(0,0,0,.38)}
 .month{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:10px;text-align:center}
-.cal button{padding:2px 0;min-height:50px;border-radius:8px;font-size:13px;line-height:1.3}
-.cal button b{display:block;font:600 13px var(--num);min-height:17px;white-space:nowrap}
+.cal button{min-width:0;padding:2px 0;min-height:50px;border-radius:8px;font-size:13px;line-height:1.3}
+.cal button b{display:block;font:600 13px var(--num);min-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal button.sel{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--card))}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .cbox{border:1px solid var(--line);border-radius:10px;padding:8px;background:color-mix(in srgb,var(--card) 92%,var(--bg))}
@@ -104,11 +104,20 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 .notify-box{border:1px solid var(--line);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--card) 94%,var(--bg));margin-top:8px}
 .watch-select-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:6px}
 .watch-select-row button{white-space:nowrap;padding:8px 12px;font-size:14px}
+@media (max-width:360px){.cal-card{padding:14px 6px}.cal{gap:2px}.cal button b{font-size:10.5px;letter-spacing:-.04em}}
+.shop-detail-box b{font:700 14px/1.5 var(--body);white-space:normal;overflow-wrap:anywhere}
+.big,.row b,.row>div:last-child:not(:first-child){overflow-wrap:anywhere}
+.row b{white-space:normal}.row>b,.row>div:last-child:not(:first-child)>b{display:block;max-width:45vw;text-align:right;flex-shrink:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:50;width:max-content;max-width:min(448px,calc(100% - 32px));max-height:30dvh;overflow-y:auto;background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer}
+.toast:empty{display:none}
+.toast.above-savebar{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.chips.amounts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.chips.amounts button{padding:6px 0;font-size:13px;min-height:44px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
-<main id="app"></main><div id="popupRoot"></div><nav id="nav"></nav>
+<main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
@@ -900,6 +909,7 @@ let reminderDismissedUntil=0;
 let newMachines=pruneBeyondTwoMonths([...INITIAL_NEW_MACHINES]);
 let newYmFilter='all',newTypeFilter='all',newSyncedAt='当月〜2か月先反映済み',newLoading=false,autoFetchedOnce=false;
 let expandedMachineKey='';
+let releasedOpen=false;
 let alertDismissedDate='';
 let eveAlertDismissedDate='';
 let popupOpen=false;
@@ -1374,8 +1384,8 @@ const candidateShops=()=>{
   const recent=[...db.watchedShops,...sorted().map(r=>r.shop)].filter(Boolean);
   return [...new Set(recent)].slice(0,6);
 };
-const money=(f,l)=>`<label for="${f}">${l}（円）</label><input class="money" id="${f}" inputmode="numeric" placeholder="0" value="${esc(form[f])}"><div class="chips">${FIXED_PRESETS.map(v=>`<button type="button" data-setamt="${f}" data-v="${v}">+${v.toLocaleString()}円</button>`).join('')}<button type="button" data-setamt="${f}" data-v="0">消す</button></div>`;
-const short=n=>(n>0?'+':n<0?'-':'±')+(Math.abs(n)>=10000?+(Math.abs(n)/10000).toFixed(1)+'万':Math.abs(n).toLocaleString());
+const money=(f,l)=>`<label for="${f}">${l}（円）</label><input class="money" id="${f}" inputmode="numeric" placeholder="0" value="${esc(form[f])}"><div class="chips amounts">${FIXED_PRESETS.map(v=>`<button type="button" data-setamt="${f}" data-v="${v}" aria-label="${l}に${v.toLocaleString()}円を足す">+${v>=10000?v/10000+'万':v.toLocaleString()}</button>`).join('')}<button type="button" data-setamt="${f}" data-v="0">消す</button></div>`;
+const short=n=>(n>0?'+':n<0?'-':'±')+(Math.abs(n)>=1e8?+(Math.abs(n)/1e8).toFixed(1)+'億':Math.abs(n)>=10000?+(Math.abs(n)/10000).toFixed(1)+'万':Math.abs(n).toLocaleString());
 
 function monthLabelShort(ym){
   const [,m]=ym.split('-');
@@ -1848,10 +1858,10 @@ const a=db.rec.filter(r=>r.date.startsWith(m));
 const netMonth=sum(a,diff);
 const inv=sum(a,r=>r.in);
 const recentList=sorted().slice(0,5);
-const pct=db.budget?Math.min(100,Math.round(inv/db.budget*100)):0;
+const pct=db.budget?Math.round(inv/db.budget*100):0;
 return `${tomorrowAlertBannerHtml()}${todayReleaseBannerHtml()}<div class="card"><div class="s">今月の収支</div><div class="big">${pl(netMonth)}</div><div class="grid"><div><span class="s">投資</span><b>${yen(inv)}</b></div><div><span class="s">回収</span><b>${yen(sum(a,r=>r.out))}</b></div><div><span class="s">勝敗</span><b>${a.filter(r=>diff(r)>0).length}勝${a.filter(r=>diff(r)<0).length}敗</b></div></div>
 <div class="grid two-col"><div><span class="s">通算の連勝・連敗</span><b>${calcStreak(chronological())}</b></div><div><span class="s">今月の勝ち越し</span><b>${calcWinDays(a)}</b></div></div></div>
-${db.budget?`<h2>今月の予算（投資上限 ${yen(db.budget)}・${pct}%）</h2><div class="card"><div class="bar"><i style="width:${pct}%"></i></div><div class="${inv>db.budget?'m':'s'}" style="margin-top:6px">${inv>db.budget?'投資 '+yen(inv-db.budget)+' オーバー':'投資枠あと '+yen(db.budget-inv)}</div><div class="s" style="margin-top:4px">純収支ベース：${pl(netMonth)}（予算比 ${pl(db.budget+netMonth)}）</div></div>`:''}
+${db.budget?`<h2>今月の予算（投資上限 ${yen(db.budget)}・${pct}%）</h2><div class="card"><div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="${inv>db.budget?'m':'s'}" style="margin-top:6px">${inv>db.budget?'投資 '+yen(inv-db.budget)+' オーバー':'投資枠あと '+yen(db.budget-inv)}</div><div class="s" style="margin-top:4px">純収支ベース：${pl(netMonth)}（予算比 ${pl(db.budget+netMonth)}）</div></div>`:''}
 <h2>最近の遊技</h2><div class="card">${recentList.length?recentList.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>`},
 event(){
 const rows=filteredShopEvents();
@@ -1864,11 +1874,16 @@ return `${tomorrowAlertBannerHtml()}<div class="card">
 <div class="filters">${[['all','全域'],['oyama','小山市'],['kenou','宇都宮・県央'],['other','県北ほか']].map(([k,label])=>`<button type="button" class="${!eventOnlyWatched&&eventAreaFilter===k?'on':''}" data-efilter="${k}">${label}</button>`).join('')}<button type="button" class="${eventOnlyWatched?'on':''}" id="toggleOnlyWatchedBtn">登録店</button></div>
 </div>
 <h2>予定一覧（${rows.length}件・店名タップで店舗情報／★で前日告知登録）</h2>
-<div class="card">${rows.length?rows.map(ev=>{const key=shopKeyOf(ev);const isOpen=expandedShopKey===key;const sInfo=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);return `<div class="row"><div><span class="tag">${esc(ev.date)}</span><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${isOpen}">${esc(ev.shop)}</button>${sInfo.isWatched?'<span class="watch-badge">登録済</span>':''}${sInfo.isEventDayStrong?`<span class="strong-badge">${esc(ev.date)}強い日</span>`:''}<div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div>${renderShopDetailCard(ev)}</div><div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="${sInfo.isWatched?'on':''}" style="min-height:34px;padding:4px 8px;font-size:12px" data-togglewatch="${esc(ev.shop)}">${sInfo.isWatched?'★ 登録中':'☆ 前日'}</button><button type="button" style="min-height:36px;padding:4px 10px;font-size:13px" data-useshop="${esc(ev.shop)}">入力</button></div></div>`;}).join(''):'<div class="s">該当するイベントはありません。</div>'}</div>`},
+<div class="card">${rows.length?rows.map(ev=>{const key=shopKeyOf(ev);const isOpen=expandedShopKey===key;const sInfo=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);return `<div class="row"><div><span class="tag">${esc(ev.date)}</span><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${isOpen}">${esc(ev.shop)}</button>${sInfo.isEventDayStrong?`<span class="strong-badge">${esc(ev.date)}強い日</span>`:''}<div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div>${renderShopDetailCard(ev)}</div><div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="${sInfo.isWatched?'on':''}" style="min-height:44px;padding:4px 8px;font-size:13px" data-togglewatch="${esc(ev.shop)}">${sInfo.isWatched?'★ 登録中':'☆ 前日'}</button><button type="button" style="min-height:44px;padding:4px 10px;font-size:13px" data-useshop="${esc(ev.shop)}">入力</button></div></div>`;}).join(''):'<div class="s">該当するイベントはありません。</div>'}</div>`},
 newtab(){
 const mmdd=todayMmDd();
 const todayRows=machinesForDate(mmdd);
 const rows=filteredNewMachines();
+const todayIso=ymd(new Date());
+const isoOf=m=>`${m.ym}-${(normalizeMmDd(m.date)||'').slice(3)}`;
+const upcoming=rows.filter(m=>isoOf(m)>=todayIso);
+const released=rows.filter(m=>isoOf(m)<todayIso).sort((a,b)=>isoOf(b).localeCompare(isoOf(a)));
+const machineRow=m=>{const key=machineKeyOf(m);const isOpen=expandedMachineKey===key;return `<div class="row"><div><span class="tag">${esc(m.date)}</span><span class="s">${esc(m.type)}</span> <button type="button" class="shop-link-btn" data-mkey="${esc(key)}" aria-expanded="${isOpen}">${esc(m.name)}</button><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div>${renderMachineDetailCard(m)}</div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`;};
 const curLabel=monthLabelShort(monthOffsetYm(0));
 const next1Label=monthLabelShort(monthOffsetYm(1));
 const next2Label=monthLabelShort(monthOffsetYm(2));
@@ -1883,8 +1898,10 @@ return `${todayReleaseBannerHtml()}<div class="card">
 </div>
 <h2>本日（${esc(mmdd)}）導入の新台（${todayRows.length}機種・機種名タップで詳細）</h2>
 <div class="card">${todayRows.length?todayRows.map(m=>{const key=machineKeyOf(m);const isOpen=expandedMachineKey===key;return `<div class="row"><div><span class="tag">本日</span><span class="s">${esc(m.type)}</span> <button type="button" class="shop-link-btn" data-mkey="${esc(key)}" aria-expanded="${isOpen}">${esc(m.name)}</button><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div>${renderMachineDetailCard(m)}</div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`;}).join(''):`<div class="s">本日（${esc(mmdd)}）導入予定の新台はありません。</div>`}</div>
-<h2>導入予定一覧（${rows.length}機種・機種名タップで詳細／入力でセット）</h2>
-<div class="card">${rows.length?rows.map(m=>{const key=machineKeyOf(m);const isOpen=expandedMachineKey===key;return `<div class="row"><div><span class="tag">${esc(m.date)}</span><span class="s">${esc(m.type)}</span> <button type="button" class="shop-link-btn" data-mkey="${esc(key)}" aria-expanded="${isOpen}">${esc(m.name)}</button><div class="s">${esc(m.maker)} / ${esc(m.spec)}</div>${renderMachineDetailCard(m)}</div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">入力</button></div>`;}).join(''):'<div class="s">該当する機種はありません。</div>'}</div>`},
+<h2>これから導入（${upcoming.length}機種・機種名タップで詳細／入力でセット）</h2>
+<div class="card">${upcoming.length?upcoming.map(machineRow).join(''):'<div class="s">該当する機種はありません。</div>'}</div>
+${released.length?`<button type="button" class="secondary" id="toggleReleasedBtn" aria-expanded="${releasedOpen}">導入済み（${released.length}機種）を${releasedOpen?'閉じる':'表示'}</button>`:''}
+${released.length&&releasedOpen?`<div class="card" style="margin-top:8px">${released.map(machineRow).join('')}</div>`:''}`},
 add(){
 const todayStr=dayOffsetYmd(0),yesterdayStr=dayOffsetYmd(-1);
 return `<div class="two">${['スロット','パチンコ'].map(t=>`<button type="button" class="${form.type===t?'on':''}" data-pick="type" data-v="${t}">${t}</button>`).join('')}</div>
@@ -1907,7 +1924,7 @@ for(let i=1;i<=new Date(y,m,0).getDate();i++){const k=month+'-'+String(i).padSta
 cells+=`<button type="button" data-day="${k}" class="${k===day?'sel':''}" aria-pressed="${k===day}" aria-label="${m}月${i}日 ${x.length?yen(t):'記録なし'}">${i}<b class="${t>0?'p':t<0?'m':''}">${x.length?short(t):''}</b></button>`}
 const picked=sorted().filter(r=>r.date===day);
 const searchList=all?filteredAllList():[];
-return `<div class="card"><div class="month"><button type="button" data-move="-1" aria-label="前の月">◀</button><div><div>${y}年${m}月</div><div class="big" style="font-size:34px">${pl(curTotal)}</div><div class="s">前月差額：${pl(curTotal-prevTotal)}（前月 ${yen(prevTotal)}）</div></div><button type="button" data-move="1" aria-label="次の月">▶</button></div>
+return `<div class="card cal-card"><div class="month"><button type="button" data-move="-1" aria-label="前の月">◀</button><div><div>${y}年${m}月</div><div class="big" style="font-size:34px">${pl(curTotal)}</div><div class="s">前月差額：${pl(curTotal-prevTotal)}（前月 ${yen(prevTotal)}）</div></div><button type="button" data-move="1" aria-label="次の月">▶</button></div>
 <div class="cal">${cells}</div></div>
 <h2>${esc(day.slice(5).replace('-','/'))} の記録</h2><div class="card">${picked.length?picked.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>
 <button type="button" class="primary" id="dayAdd">この日の記録を追加</button>
@@ -1951,16 +1968,35 @@ ${renderWatchedShopsCard()}
 <div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} 件</div></div>`}};
 
 let lastInfoTab='event';
+const LOAD_FAILED_MSG='保存データを読み込めませんでした。元データは別名で残しています。バックアップから復元してください。';
+let toastShown='',toastTimer=null;
+function syncToast(sticky){
+  const el=$('toast'),text=sticky?'':msg;
+  el.classList.toggle('above-savebar',tab==='add');
+  if(text===toastShown)return;
+  toastShown=text;
+  el.textContent=text;
+  clearTimeout(toastTimer);
+  if(text)toastTimer=setTimeout(dismissToast,Math.min(10000,3500+text.length*60));
+}
+function dismissToast(){
+  if(msg===toastShown)msg='';
+  toastShown='';
+  clearTimeout(toastTimer);
+  $('toast').textContent='';
+}
 function render(){
 const restoreArmed=armed==='restore'&&pendingRestoreText;
-const alertInfo=getBackupAlertInfo();
+const alertInfo=tab==='home'||tab==='set'?getBackupAlertInfo():null;
+const stickyMsg=Boolean(msg)&&(Boolean(restoreArmed)||msg===LOAD_FAILED_MSG);
 const alertBannerTop=alertInfo?`<div class="backup-reminder" role="status"><div><b>保存のお知らせ</b>：${esc(alertInfo.text)}</div><div style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="primary" style="margin-top:0" id="reminderSaveBtn">保存</button><button type="button" id="dismissBackupReminderBtn">後で</button></div></div>`:'';
-$('app').innerHTML=`<div class="head"><div class="head-left"><h1>PACHI TRACKER</h1><span class="badge">${db.rec.length}件</span></div><div class="head-right"><button type="button" class="gear-btn${tab==='set'?' on':''}" data-tab="set" aria-label="設定">⚙</button></div></div><div style="height:8px"></div>${alertBannerTop}${msg?`<div class="note" role="status">${esc(msg)}</div>`:''}${restoreArmed?'<button type="button" class="primary" style="margin:0 0 10px" id="headLoadBtn">復元を確定する</button>':''}${tab==='event'||tab==='newtab'?`<div class="two" style="margin-bottom:10px">${[['event','イベント'],['newtab','新台']].map(([k,label])=>`<button type="button" class="${tab===k?'on':''}" data-tab="${k}">${label}</button>`).join('')}</div>`:''}${views[tab]()}`;
+$('app').innerHTML=`<div class="head"><div class="head-left"><h1>PACHI TRACKER</h1><span class="badge">${db.rec.length}件</span></div><div class="head-right"><button type="button" class="gear-btn${tab==='set'?' on':''}" data-tab="set" aria-label="設定">⚙</button></div></div><div style="height:8px"></div>${alertBannerTop}${stickyMsg?`<div class="note" role="status">${esc(msg)}</div>`:''}${restoreArmed?'<button type="button" class="primary" style="margin:0 0 10px" id="headLoadBtn">復元を確定する</button>':''}${tab==='event'||tab==='newtab'?`<div class="two" style="margin-bottom:10px">${[['event','イベント'],['newtab','新台']].map(([k,label])=>`<button type="button" class="${tab===k?'on':''}" data-tab="${k}">${label}</button>`).join('')}</div>`:''}${views[tab]()}`;
 $('nav').innerHTML=[['home','ホーム'],['list','カレンダー'],['add','＋ 入力'],['stats','分析'],[lastInfoTab,'情報']].map(([k,v])=>{
   const on=tab===k;
   return k==='add'?`<button type="button" data-tab="add" class="add${on?' on':''}"><span>${v}</span></button>`:`<button type="button" data-tab="${k}" class="${on?'on':''}">${v}</button>`;
 }).join('');
 renderEvePopup();
+syncToast(stickyMsg);
 preview()}
 
 function preview(){
@@ -2048,6 +2084,7 @@ document.addEventListener('blur',e=>{
 },true);
 
 document.addEventListener('click',async e=>{
+if(e.target.id==='toast'){dismissToast();return;}
 if(e.target.id==='evePopupBackdrop'){
   eveAlertDismissedDate=ymd(new Date());
   popupOpen=false;
@@ -2191,6 +2228,7 @@ else if(d.useshop){
   }
   openAddTab();
 }
+else if(b.id==='toggleReleasedBtn'){releasedOpen=!releasedOpen;expandedMachineKey='';msg='';render();}
 else if(d.nym){newYmFilter=d.nym;expandedMachineKey='';msg='';render();}
 else if(d.ntype){newTypeFilter=d.ntype;expandedMachineKey='';msg='';render();}
 else if(b.id==='refreshNewBtn'){expandedMachineKey='';await fetchLiveNewMachines(false);}
@@ -2360,7 +2398,7 @@ loadFeeds();
 ['click','input','change'].forEach(t=>document.addEventListener(t,persistDraft));
 window.addEventListener('pagehide',persistDraft);
 checkTodayNewMachines(false);
-if(loadFailed)msg='保存データを読み込めませんでした。元データは別名で残しています。バックアップから復元してください。';
+if(loadFailed)msg=LOAD_FAILED_MSG;
 syncEvePopupState(false);
 render();
 if(!autoFetchedOnce){
