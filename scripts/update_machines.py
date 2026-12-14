@@ -28,6 +28,14 @@ HEADERS = {
     "Upgrade-Insecure-Requests": "1",
 }
 
+KNOWN_MAKERS = (
+    "SANKYO", "Bisty", "ビスティ", "京楽", "KYORAKU", "平和", "オリンピア",
+    "サミー", "Sammy", "大都技研", "ユニバーサル", "メーシー", "エレコ", "ミズホ",
+    "北電子", "山佐", "ニューギン", "豊丸", "藤商事", "サンセイR&D", "高尾",
+    "西陣", "Daiichi", "タイヨーエレック", "コナミ", "エンターライズ", "ネット",
+    "オーイズミ", "パイオニア", "ベルコ", "JFJ", "サンスリー", "銀座", "フィールズ",
+)
+
 
 def month_add(year: int, month: int, offset: int) -> tuple[int, int]:
     n = year * 12 + (month - 1) + offset
@@ -64,41 +72,51 @@ def fetch_html(session: requests.Session, url: str, retries: int = 2) -> str:
 
 
 def infer_type(text: str, fallback: str) -> str:
-    if re.search(r"(パチンコ|スマパチ|デジパチ|甘デジ|ライトミドル|1/|大当り確率|\b(e|P|PA|PLT)[A-Za-zァ-ヶ一-龠])", text):
+    if re.search(r"(パチンコ|スマパチ|デジパチ|甘デジ|ライトミドル|大当り確率|図柄揃い|\b(e|P|PA|PLT)[A-Za-zァ-ヶ一-龠])", text):
         return "パチンコ"
     if re.search(r"(パチスロ|スロット|スマスロ|AT|ART|BT|機械割|\bL[A-Za-zァ-ヶ一-龠])", text):
         return "スロット"
     return fallback
 
 
+def is_maker_line(line: str) -> bool:
+    return line in KNOWN_MAKERS or any(line.startswith(m) and len(line) <= len(m) + 4 for m in KNOWN_MAKERS)
+
+
 def is_noise(line: str) -> bool:
+    noise_prefixes = (
+        "大当り確率",
+        "図柄揃い",
+        "機械割",
+        "導入予定",
+        "導入日",
+        "全",
+        "更新日",
+    )
     noise_words = (
         "P-WORLD",
-        "検索",
         "パチンコ店情報",
         "機種インデックス",
         "求人インデックス",
         "新台スケジュール",
         "過去1ヶ月分の一覧へ",
-        "更新日",
         "新台予定",
-        "全",
-        "機種",
-        "導入予定",
-        "導入日",
         "設置店舗",
         "導入予定店",
         "解析情報",
         "スペック",
-        "メーカー",
         "もっと見る",
         "登録店舗数",
         "店舗",
         "Copyright",
+        "1週間前更新",
+        "東京都公安委員会検定通過状況",
     )
     if len(line) < 2 or len(line) > 80:
         return True
     if re.fullmatch(r"[\d,，]+", line):
+        return True
+    if any(line.startswith(p) for p in noise_prefixes):
         return True
     if "全" in line and ("パチンコ" in line or "パチスロ" in line or "スロット" in line):
         return True
@@ -126,21 +144,6 @@ def collect_calendar_urls(html: str, base_url: str, allowed_yms: set[str]) -> li
             if not ym or ym in allowed_yms:
                 add_url(href, ym)
 
-    for opt in soup.find_all("option"):
-        val = (opt.get("value") or "").strip()
-        if not val:
-            continue
-        m = re.search(r"(20\d{2})[-_/]?(\d{2})", val)
-        if m:
-            ym = f"{m.group(1)}-{m.group(2)}"
-            if ym in allowed_yms:
-                if "introduce_calendar.cgi" in val:
-                    add_url(val, ym)
-                elif "?" in base_url:
-                    add_url(f"{base_url}&{val.lstrip('?')}", ym)
-                else:
-                    add_url(f"{base_url}?{val.lstrip('?')}", ym)
-
     return urls
 
 
@@ -153,9 +156,10 @@ def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> list[dict]:
     cur_ym = default_ym
     cur_date = ""
     cur_type = "スロット"
+    cur_maker = "メーカー確認中"
     found: list[dict] = []
 
-    for line in lines:
+    for idx, line in enumerate(lines):
         if re.fullmatch(r"パチンコ|スマパチ", line):
             cur_type = "パチンコ"
             continue
@@ -177,20 +181,27 @@ def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> list[dict]:
             cur_date = f"{m:02d}/{d:02d}"
             continue
 
+        if is_maker_line(line):
+            cur_maker = line
+            continue
+
         if not cur_date or cur_ym not in allowed_yms:
             continue
 
         if is_noise(line):
             continue
 
-        m_type = infer_type(line, cur_type)
+        next_line = lines[idx + 1] if idx + 1 < len(lines) else ""
+        spec_text = next_line if re.search(r"(大当り確率|図柄揃い|機械割|1/)", next_line) else "P-WORLD取得"
+        m_type = infer_type(f"{line} {spec_text}", cur_type)
+
         found.append({
             "ym": cur_ym,
             "date": cur_date,
             "type": m_type,
             "name": line,
-            "maker": "メーカー確認中",
-            "spec": "P-WORLD取得",
+            "maker": cur_maker,
+            "spec": spec_text,
         })
 
     unique: dict[tuple[str, str, str, str], dict] = {}
@@ -217,7 +228,7 @@ def main() -> None:
         machines.extend(parse_page(base_html, default_ym, allowed_yms))
 
         extra_urls = collect_calendar_urls(base_html, CALENDAR_URL, allowed_yms)
-        for idx, (url, ym) in enumerate(extra_urls):
+        for url, ym in extra_urls:
             if url == CALENDAR_URL:
                 continue
             time.sleep(1.5)
@@ -256,4 +267,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
+    
