@@ -922,6 +922,7 @@ let tab='home',edit=null,form,msg='',armed='',month='',day='',all=false,armTimer
 let filterType='all',filterQuery='';
 let counterOpen=false;
 let koyaku=emptyKoyaku();
+let picks={}; // 利用者が自分で選んだ遊技日・種別・店舗（画面移動で消さない）
 let pendingRestoreText='';
 let pendingRestoreFileName='';
 let reminderDismissedUntil=0;
@@ -933,6 +934,8 @@ let releasedOpen=false;
 let alertDismissedDate='';
 let eveAlertDismissedDate='';
 let popupOpen=false;
+let evePopupAckDate=''; // ポップアップ内・バナーの「入力」を押した日は自動で開き直さない
+let pointerIsDown=false,blurSyncTimer=null;
 
 let shopEvents=pruneEndedEvents([...INITIAL_SHOP_EVENTS]);
 let eventAreaFilter='all',eventRangeFilter='2m',eventOnlyWatched=false,eventSyncedAt=`初期リスト（栃木県全域・${eventMonthsSummaryLabel()}・${EVENT_END_HOUR}時${String(EVENT_END_MINUTE).padStart(2,'0')}分以降終了除外）`,eventLoading=false;
@@ -941,10 +944,13 @@ let expandedShopKey='';
 const shopKeyOf=ev=>`${normalizeMmDd(ev.date)||ev.date}_${String(ev.shop||'').normalize('NFKC').trim()}_${normEventTitle(ev.title)}`;
 const machineKeyOf=m=>`${m.ym||''}_${normalizeMmDd(m.date)||m.date}_${m.type}_${m.name}`;
 
+// e / P / PA / PLT で始まる機種名（直後が日本語・英大文字・数字・空白）
+const PACHINKO_NAME_RE=/^(?:e|PLT|PA|P)(?=[\sぁ-んァ-ヶ一-龠A-Z0-9])|スマパチ/;
+
 function inferMachineType(machineName,explicitType=''){
   if(explicitType==='パチンコ'||explicitType==='スロット')return explicitType;
   const s=String(machineName||'').trim();
-  if(/^(e|P|PA|PLT)\b|スマパチ/i.test(s))return 'パチンコ';
+  if(PACHINKO_NAME_RE.test(s))return 'パチンコ';
   const hit=newMachines.find(m=>m.name===s);
   if(hit)return hit.type;
   return 'スロット';
@@ -954,7 +960,7 @@ function isMachineNameMismatchedWithType(name,nextType){
   const n=String(name||'').trim();
   if(!n)return false;
   if(nextType==='パチンコ'&&/^(スマスロ|L[ぁ-んァ-ヶA-Za-z0-9])/.test(n))return true;
-  if(nextType==='スロット'&&/^(e|P|PA|PLT)[ぁ-んァ-ヶA-Za-z0-9]|スマパチ/i.test(n))return true;
+  if(nextType==='スロット'&&PACHINKO_NAME_RE.test(n))return true;
   const hit=newMachines.find(m=>m.name===n);
   if(hit&&hit.type!==nextType)return true;
   return false;
@@ -1105,6 +1111,7 @@ function isUserActivelyTypingInForm(){
 function syncEvePopupState(forceOpen=false,{deferWhileTyping=false}={}){
   if(forceOpen){
     eveAlertDismissedDate='';
+    evePopupAckDate='';
     popupOpen=true;
     return;
   }
@@ -1117,6 +1124,7 @@ function syncEvePopupState(forceOpen=false,{deferWhileTyping=false}={}){
     popupOpen=false;
     return;
   }
+  if(!popupOpen&&evePopupAckDate===todayStr)return;
   const hasAlerts=getTomorrowAlerts().length>0;
   if(!hasAlerts){
     popupOpen=false;
@@ -1126,6 +1134,18 @@ function syncEvePopupState(forceOpen=false,{deferWhileTyping=false}={}){
     return;
   }
   popupOpen=true;
+}
+
+// 入力欄から離れた直後（ボタンを押している最中）にポップアップを出すと、
+// そのタップがポップアップに奪われて「記録する」などが実行されないため、操作が終わってから判定する
+function syncEvePopupAfterBlur(){
+  clearTimeout(blurSyncTimer);
+  blurSyncTimer=setTimeout(()=>{
+    if(pointerIsDown){syncEvePopupAfterBlur();return;}
+    const wasOpen=popupOpen;
+    syncEvePopupState(false,{deferWhileTyping:true});
+    if(wasOpen!==popupOpen)renderEvePopup();
+  },400);
 }
 
 function alertActionBtnHtml(a){
@@ -1312,22 +1332,39 @@ function save(){
 const DRAFT_KEY=KEY+'_draft', FEEDS_KEY=KEY+'_feeds';
 const hasDraft=()=>Boolean(form&&(edit||['name','machineNo','startCount','in','out','memo'].some(k=>String(form[k]||''))||Object.values(koyaku).some(v=>v>0)));
 function resetDraft(){
-  edit=null;counterOpen=false;form=blank();koyaku=emptyKoyaku();
+  edit=null;counterOpen=false;form=blank();koyaku=emptyKoyaku();picks={};
   try{localStorage.removeItem(DRAFT_KEY);}catch(_e){}
+}
+function pickField(key,value){
+  if(edit)return;
+  // 「今日」は選択として固定しない（翌日に古い日付が残らないようにする）
+  if(key==='date'&&(!isDate(value)||value===ymd(new Date())))delete picks.date;
+  else picks[key]=value;
+}
+function startNewEntry(){
+  const kept={...picks};
+  resetDraft();
+  picks=kept;
+  Object.assign(form,kept);
+  persistDraft();
 }
 function persistDraft(){
   try{
     if(hasDraft()){
       const syncedKoyaku=normKoyaku(koyaku);
       const syncedForm=form?{...form,koyaku:syncedKoyaku}:blank();
-      localStorage.setItem(DRAFT_KEY,JSON.stringify({form:syncedForm,koyaku:syncedKoyaku,edit}));
-    }else localStorage.removeItem(DRAFT_KEY);
+      localStorage.setItem(DRAFT_KEY,JSON.stringify({form:syncedForm,koyaku:syncedKoyaku,edit,picks}));
+    }else if(Object.keys(picks).length)localStorage.setItem(DRAFT_KEY,JSON.stringify({picks}));
+    else localStorage.removeItem(DRAFT_KEY);
   }catch(_e){}
 }
 function loadDraft(){
   try{
     const d=JSON.parse(localStorage.getItem(DRAFT_KEY));
-    if(!d?.form||(d.edit&&!db.rec.some(r=>r.id===d.edit)))return;
+    if(!d||(d.edit&&!db.rec.some(r=>r.id===d.edit)))return;
+    picks={};
+    for(const k of ['date','type','shop'])if(typeof d.picks?.[k]==='string')picks[k]=d.picks[k];
+    if(!d.form){Object.assign(form,picks);return;}
     koyaku=normKoyaku(d.koyaku??d.form.koyaku);
     form={...blank(),...d.form,koyaku:normKoyaku(koyaku)};
     edit=d.edit||null;
@@ -1693,7 +1730,7 @@ async function fetchLiveNewMachines(silent=false){
       if(/^(パチスロ|スロット|スマスロ)$/.test(ln)){curType='スロット';continue;}
       if(!curDate||!isWithinTwoMonthsAhead(curYm))continue;
       if(isPlausibleMachineLine(ln)&&found.length<50){
-        const inferredType=/^(e|P|PA|PLT)\b|スマパチ/i.test(ln)?'パチンコ':curType;
+        const inferredType=PACHINKO_NAME_RE.test(ln)?'パチンコ':curType;
         found.push({
           ym:curYm,
           date:curDate,
@@ -1722,7 +1759,10 @@ async function fetchLiveNewMachines(silent=false){
     newSyncedAt=`保持中 ${stamp}（2か月先まで・外部取得未反映）`;
     if(!silent)msg='最新情報の取得に失敗したため、現在保持中の新台リストを表示しています。';
   }
-  if(!silent)checkTodayNewMachines(false);
+  if(!silent){
+    const todayCount=machinesForDate(todayMmDd()).length;
+    if(todayCount)msg+=`本日導入は${todayCount}機種です。`;
+  }
   if(tab==='newtab'||tab==='home')render();
 }
 
@@ -1923,6 +1963,8 @@ function applyRestoreJsonText(t,sourceName=''){
   const hasEve=['eveNotifyTime','eveNotifyEnabled','eveNotifyStart'].some(k=>k in j);
   const nextEveTime=hasEve?resolveInitialEveTime(j):db.eveNotifyTime;
   const stampJp=nowStampJp();
+  const backupAt=+j.lastBackupAt||0;
+  const nextBackupAt=backupAt>0&&backupAt<=Date.now()?Math.floor(backupAt):0;
   // 復元の保存が失敗した場合に、現在のデータと入力中の下書きを維持する
   const previousDb=db;
   const previousUi={
@@ -1943,7 +1985,7 @@ function applyRestoreJsonText(t,sourceName=''){
     rec:incoming,
     fileName:chosenName,
     fileTime:stampJp,
-    lastBackupAt:0
+    lastBackupAt:nextBackupAt
   };
   if(!save()){
     db=previousDb;
@@ -1960,6 +2002,7 @@ function applyRestoreJsonText(t,sourceName=''){
   }
   reminderDismissedUntil=0;
   eveAlertDismissedDate='';
+  evePopupAckDate='';
   applyTheme();
   lastTouched=null;
   resetDraft();
@@ -2213,8 +2256,9 @@ document.addEventListener('input',e=>{
   if(id==='customShopDays'){customShopDraftDays=e.target.value;return;}
   if(id==='customShopAnni'){customShopDraftAnni=e.target.value;return;}
   if(tab==='add'&&form&&id in form){
-    if(armed==='clearDraft')setArm('');
+    if(armed==='clearDraft'){setArm('');if($('clearDraftBtn'))$('clearDraftBtn').textContent='入力をクリア';}
     form[id]=e.target.value;
+    if(id==='date'||id==='shop')pickField(id,form[id]);
     if(id==='in'||id==='out')preview();
     persistDraft();
   }
@@ -2267,6 +2311,7 @@ document.addEventListener('change',e=>{
     if(id==='in'||id==='out'||id==='startCount'){form[id]=cleanInt(e.target.value);e.target.value=form[id];if(id==='in'||id==='out')preview();}
     else if(id==='machineNo'){form[id]=e.target.value.normalize('NFKC').trim();e.target.value=form[id];}
     else form[id]=e.target.value;
+    if(id==='date'||id==='shop')pickField(id,form[id]);
     persistDraft();
   }
 },true);
@@ -2276,11 +2321,10 @@ document.addEventListener('blur',e=>{
     commitEveNotifyTimeFromInput(e.target,false);
     return;
   }
-  if(tab==='add'&&e.target?.matches('input,textarea,select')){
-    syncEvePopupState(false,{deferWhileTyping:true});
-    renderEvePopup();
-  }
+  if(tab==='add'&&e.target?.matches?.('input,textarea,select'))syncEvePopupAfterBlur();
 },true);
+document.addEventListener('pointerdown',()=>{pointerIsDown=true;},true);
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{pointerIsDown=false;},true);
 
 document.addEventListener('click',async e=>{
 if(e.target.id==='toast'){dismissToast();return;}
@@ -2343,7 +2387,7 @@ if(d.tab){
   if(tab!=='event')expandedShopKey='';
   if(tab!=='newtab')expandedMachineKey='';
   if(tab==='add'){
-    if(!hasDraft())resetDraft();
+    if(!hasDraft())startNewEntry();
   }
   if(tab==='list'){day=ymd(new Date());month=day.slice(0,7);all=false;filterType='all';filterQuery='';}
   if(tab==='newtab')checkTodayNewMachines(false);
@@ -2421,6 +2465,7 @@ else if(d.closeShop){expandedShopKey='';render();}
 else if(b.id==='refreshEventBtn'){setArm('');expandedShopKey='';await fetchLiveShopEvents(false);}
 else if(d.useshop){
   setArm('');
+  if(b.closest('#popupRoot,.eve-banner'))evePopupAckDate=ymd(new Date());
   popupOpen=false;
   expandedShopKey='';
   expandedMachineKey='';
@@ -2428,8 +2473,9 @@ else if(d.useshop){
   if(edit&&tab!=='add'){
     msg='編集中の記録があります。保存か「入力をクリア」の後でもう一度選んでください。';
   }else{
-    if(!hasDraft())resetDraft();
+    if(!hasDraft())startNewEntry();
     form.shop=d.useshop;
+    pickField('shop',d.useshop);
     persistDraft();
     msg=`店舗「${d.useshop}」を入力欄にセットしました。`;
   }
@@ -2450,7 +2496,7 @@ else if(d.usemachine){
   if(edit||(hasPlayData&&form.name&&form.name!==d.usemachine)){
     msg='入力中の下書きがあります。保存か「入力をクリア」の後でもう一度選んでください。';
   }else{
-    if(!hasDraft())resetDraft();
+    if(!hasDraft())startNewEntry();
     form.type=inferMachineType(d.usemachine,d.usetype||'');
     form.name=d.usemachine;
     persistDraft();
@@ -2490,7 +2536,7 @@ else if(d.move){
 else if(b.id==='dayAdd'){
   ensureCalDate();setArm('');
   if(hasDraft())msg='入力中の下書きがあります。保存か「入力をクリア」の後でもう一度選んでください。';
-  else{resetDraft();form.date=day;msg='';}
+  else{startNewEntry();form.date=day;pickField('date',day);persistDraft();msg='';}
   openAddTab();
 }
 else if(b.id==='clearDraftBtn'){
@@ -2548,6 +2594,7 @@ else if(d.pick){
     msg='';
   }
   form[d.pick]=d.v;
+  if(d.pick!=='name')pickField(d.pick,d.v);
   persistDraft();
   render();
   if(tab==='add'&&(d.pick==='name'||d.pick==='shop'))scrollTo(0,prevY);
@@ -2569,6 +2616,7 @@ else if(d.edit){
   if(edit!==d.edit&&!confirmDiscard())return;
   if(edit===d.edit){openAddTab();return;}
   edit=d.edit;
+  picks={};
   const target=db.rec.find(r=>r.id===edit);
   if(target){
     counterOpen=false;
@@ -2582,6 +2630,7 @@ else if(d.dup){
   const target=db.rec.find(r=>r.id===d.dup);
   if(target&&confirmDiscard()){
     edit=null;
+    picks={};
     counterOpen=false;
     koyaku=normKoyaku(target.koyaku);
     form={...blank(),type:target.type,name:target.name,machineNo:target.machineNo||'',startCount:target.startCount?String(target.startCount):'',shop:target.shop,memo:target.memo,koyaku:normKoyaku(target.koyaku)};
@@ -2645,7 +2694,25 @@ else if(b.id==='clearAllBtn'){
 }
 });
 
+window.addEventListener('storage',e=>{
+  if(e.key!==KEY||!e.newValue)return;
+  let next;
+  try{next=JSON.parse(e.newValue);}catch(_x){return;}
+  if(!next||!Array.isArray(next.rec))return;
+  if(document.activeElement?.id==='eveNotifyTime')document.activeElement.blur();
+  if(tab==='add')syncFormFromDom();
+  Object.assign(db,next);
+  lastSavedDbSnapshot=e.newValue;
+  seqCounter=db.rec.reduce((m,r)=>Math.max(m,(r.seq||0)+1),seqCounter);
+  lastTouched=null;
+  if(edit&&!db.rec.some(r=>r.id===edit)){edit=null;persistDraft();}
+  applyTheme();
+  syncEvePopupState(false,{deferWhileTyping:true});
+  render();
+});
+
 setInterval(()=>{
+  if(pointerIsDown)return;
   const prevPopup=popupOpen;
   syncEvePopupState(false,{deferWhileTyping:true});
   if(prevPopup!==popupOpen)renderEvePopup();
