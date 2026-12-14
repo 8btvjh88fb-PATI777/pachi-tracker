@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P-WORLDの新台スケジュールから当月〜2か月先の機種を取得する。"""
+"""新台スケジュールから当月〜2か月先の機種を取得する。"""
 from __future__ import annotations
 
 import json
@@ -31,9 +31,11 @@ HEADERS = {
 KNOWN_MAKERS = (
     "SANKYO", "Bisty", "ビスティ", "京楽", "KYORAKU", "平和", "オリンピア",
     "サミー", "Sammy", "大都技研", "ユニバーサル", "メーシー", "エレコ", "ミズホ",
-    "北電子", "山佐", "ニューギン", "豊丸", "藤商事", "サンセイR&D", "高尾",
-    "西陣", "Daiichi", "タイヨーエレック", "コナミ", "エンターライズ", "ネット",
-    "オーイズミ", "パイオニア", "ベルコ", "JFJ", "サンスリー", "銀座", "フィールズ",
+    "北電子", "山佐", "山佐ネクスト", "ニューギン", "豊丸", "藤商事", "サンセイR&D",
+    "高尾", "西陣", "Daiichi", "タイヨーエレック", "コナミ", "エンターライズ",
+    "ネット", "オーイズミ", "パイオニア", "ベルコ", "JFJ", "サンスリー", "銀座",
+    "フィールズ", "アクロス", "オレンジ", "スパイキー", "三洋物産", "セブンリーグ",
+    "D-light", "マルホン", "パオン・ディーピー",
 )
 
 
@@ -95,6 +97,7 @@ def is_noise(line: str) -> bool:
     )
     noise_words = (
         "P-WORLD",
+        "p-world",
         "パチンコ店情報",
         "機種インデックス",
         "求人インデックス",
@@ -110,11 +113,14 @@ def is_noise(line: str) -> bool:
         "店舗",
         "Copyright",
         "1週間前更新",
+        "日前更新",
         "東京都公安委員会検定通過状況",
     )
     if len(line) < 2 or len(line) > 80:
         return True
     if re.fullmatch(r"[\d,，]+", line):
+        return True
+    if re.search(r"\d+\s*日前更新", line):
         return True
     if any(line.startswith(p) for p in noise_prefixes):
         return True
@@ -192,7 +198,7 @@ def parse_page(html: str, default_ym: str, allowed_yms: set[str]) -> list[dict]:
             continue
 
         next_line = lines[idx + 1] if idx + 1 < len(lines) else ""
-        spec_text = next_line if re.search(r"(大当り確率|図柄揃い|機械割|1/)", next_line) else "P-WORLD取得"
+        spec_text = next_line if re.search(r"(大当り確率|図柄揃い|機械割|1/)", next_line) else "スペック確認中"
         m_type = infer_type(f"{line} {spec_text}", cur_type)
 
         found.append({
@@ -253,7 +259,7 @@ def main() -> None:
 
     payload = {
         "updated_at": now.isoformat(timespec="minutes"),
-        "source": CALENDAR_URL,
+        "source": "schedule",
         "range_months": 3,
         "machines": result_list,
     }
@@ -267,4 +273,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-    
