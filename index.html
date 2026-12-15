@@ -121,6 +121,7 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 <main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
+const APP_UPDATED_AT='2026-12-15 12:02';
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
 const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
 const NEW_MACHINE_MONTHS_AHEAD=2;
@@ -922,7 +923,7 @@ let tab='home',edit=null,form,msg='',armed='',month='',day='',all=false,armTimer
 let filterType='all',filterQuery='';
 let counterOpen=false;
 let koyaku=emptyKoyaku();
-let picks={}; // 利用者が自分で選んだ遊技日・種別・店舗（画面移動で消さない）
+let picks={};
 let pendingRestoreText='';
 let pendingRestoreFileName='';
 let reminderDismissedUntil=0;
@@ -934,7 +935,7 @@ let releasedOpen=false;
 let alertDismissedDate='';
 let eveAlertDismissedDate='';
 let popupOpen=false;
-let evePopupAckDate=''; // ポップアップ内・バナーの「入力」を押した日は自動で開き直さない
+let evePopupAckDate='';
 let pointerIsDown=false,blurSyncTimer=null;
 
 let shopEvents=pruneEndedEvents([...INITIAL_SHOP_EVENTS]);
@@ -944,7 +945,6 @@ let expandedShopKey='';
 const shopKeyOf=ev=>`${normalizeMmDd(ev.date)||ev.date}_${String(ev.shop||'').normalize('NFKC').trim()}_${normEventTitle(ev.title)}`;
 const machineKeyOf=m=>`${m.ym||''}_${normalizeMmDd(m.date)||m.date}_${m.type}_${m.name}`;
 
-// e / P / PA / PLT で始まる機種名（直後が日本語・英大文字・数字・空白）
 const PACHINKO_NAME_RE=/^(?:e|PLT|PA|P)(?=[\sぁ-んァ-ヶ一-龠A-Z0-9])|スマパチ/;
 
 function inferMachineType(machineName,explicitType=''){
@@ -1136,8 +1136,6 @@ function syncEvePopupState(forceOpen=false,{deferWhileTyping=false}={}){
   popupOpen=true;
 }
 
-// 入力欄から離れた直後（ボタンを押している最中）にポップアップを出すと、
-// そのタップがポップアップに奪われて「記録する」などが実行されないため、操作が終わってから判定する
 function syncEvePopupAfterBlur(){
   clearTimeout(blurSyncTimer);
   blurSyncTimer=setTimeout(()=>{
@@ -1310,7 +1308,6 @@ function updateKoyakuLive(){
   }
 }
 
-// 最後に正常保存できた状態を保持し、保存失敗時は画面上のデータも元に戻す
 let lastSavedDbSnapshot=JSON.stringify(db);
 function save(){
   try{
@@ -1337,7 +1334,6 @@ function resetDraft(){
 }
 function pickField(key,value){
   if(edit)return;
-  // 「今日」は選択として固定しない（翌日に古い日付が残らないようにする）
   if(key==='date'&&(!isDate(value)||value===ymd(new Date())))delete picks.date;
   else picks[key]=value;
 }
@@ -1892,7 +1888,6 @@ function applyRestoreJsonText(t,sourceName=''){
         detail:String(ev.detail||'')
       })).filter(ev=>ev.shop&&ev.title));
       if(!importedEvents.length)throw 0;
-      // 先にキャッシュ保存を確認し、失敗時は現在の表示データを変更しない
       if(!saveFeed('events',importedEvents)){
         msg='イベント情報を保存できませんでした。保存容量を確認して再試行してください。';
         render();
@@ -1920,7 +1915,6 @@ function applyRestoreJsonText(t,sourceName=''){
         tip:String(m.tip||'')
       })).filter(m=>m.name));
       if(!importedMachines.length)throw 0;
-      // 先にキャッシュ保存を確認し、失敗時は現在の表示データを変更しない
       if(!saveFeed('machines',importedMachines)){
         msg='新台情報を保存できませんでした。保存容量を確認して再試行してください。';
         render();
@@ -1965,7 +1959,6 @@ function applyRestoreJsonText(t,sourceName=''){
   const stampJp=nowStampJp();
   const backupAt=+j.lastBackupAt||0;
   const nextBackupAt=backupAt>0&&backupAt<=Date.now()?Math.floor(backupAt):0;
-  // 復元の保存が失敗した場合に、現在のデータと入力中の下書きを維持する
   const previousDb=db;
   const previousUi={
     form:form?{...form}:form,
@@ -2185,7 +2178,7 @@ ${renderWatchedShopsCard()}
 <h2>表示テーマ</h2>
 <div class="three">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k,label])=>`<button type="button" class="${db.theme===k?'on':''}" data-theme="${k}">${label}</button>`).join('')}</div>
 <button type="button" class="secondary danger" id="clearAllBtn">${armed==='clearAll'?'本当にすべての遊技記録を消去する':'遊技記録をすべて消去'}</button>
-<div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">現在の登録数：${db.rec.length} 件</div></div>`}};
+<div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">更新日時：${esc(APP_UPDATED_AT)} / 現在の登録数：${db.rec.length} 件</div></div>`}};
 
 let lastInfoTab='event';
 const LOAD_FAILED_MSG='保存データを読み込めませんでした。元データは別名で残しています。バックアップから復元してください。';
@@ -2508,7 +2501,6 @@ else if(d.period){statsPeriod=d.period;msg='';setArm('');render()}
 else if(d.theme){
   db.theme=['auto','light','dark'].includes(d.theme)?d.theme:'auto';
   const ok=save();
-  // 保存失敗時はsave()が戻したDBのテーマを画面にも反映する
   applyTheme();
   setArm('');
   msg=ok?'テーマを保存しました。':SAVE_FAILED_MSG;
