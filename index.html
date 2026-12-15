@@ -1250,7 +1250,19 @@ function getBackupAlertInfo(){
   };
 }
 
+const isStandalonePwa=()=>
+  Boolean(window.matchMedia?.('(display-mode: standalone)').matches)||
+  Boolean(window.matchMedia?.('(display-mode: fullscreen)').matches)||
+  window.navigator.standalone===true||
+  document.referrer.startsWith('android-app://');
+
 function saveBackupJson(){
+  if(isStandalonePwa()){
+    setArm('');
+    msg='アプリ版は自動保存されるので、バックアップはいりません。';
+    render();
+    return;
+  }
   const nowMs=Date.now();
   const stampJp=nowStampJp();
   const fileName=`pachi-tracker-${nowStampFile()}.json`;
