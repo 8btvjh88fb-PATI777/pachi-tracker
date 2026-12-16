@@ -127,13 +127,17 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 <main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
-const APP_UPDATED_AT='2026-12-15 12:02';
+const APP_UPDATED_AT='2026-12-16 18:45';
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
 const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
 const NEW_MACHINE_MONTHS_AHEAD=2;
 const EVENT_MONTHS_AHEAD=1;
 const EVENT_END_HOUR=23, EVENT_END_MINUTE=30;
 const DEFAULT_EVE_TIME='18:00';
+const EXTRA_EVENT_SOURCES=[
+  'https://api.allorigins.win/raw?url='+encodeURIComponent('https://janbari.tv/schedule/tochigi/'),
+  'https://api.allorigins.win/raw?url='+encodeURIComponent('https://777.dmm.com/schedule/tochigi/')
+];
 const DEFAULT_WATCHED_SHOPS=[
   'MGM小山本郷店',
   'マルハン小山千駄塚店',
@@ -826,6 +830,7 @@ let selectedWatchPickerShop='';
 let customShopDraftName='';
 let customShopDraftDays='';
 let customShopDraftAnni='';
+let textImportDraft='';
 
 function getAllShopDirectory(){
   return {...SHOP_DIRECTORY,...normCustomShops(db.customShops)};
@@ -1528,10 +1533,8 @@ const EVENT_REGIONS={
 };
 const EVENT_CITIES=Object.values(EVENT_REGIONS).flatMap(r=>r.cities);
 const EVENT_AREA_BUTTONS=[['kita','県北エリア'],['chuo','県央エリア'],['nan','県南エリア'],['oyama','小山市'],['tochigi','栃木市'],['watched','登録店'],['all','全店']];
-// 店名だけで所在地を判定するためのキーワード（「栃木県」は栃木市とみなさない）
 const CITY_NAME_HINTS=[...EVENT_CITIES.map(c=>[c,c==='栃木市'?/栃木(?!県)/:c==='那須町'?/那須町/:new RegExp(c.replace(/[市町]$/,''))]),['さくら市',/氏家/],['那須塩原市',/黒磯|西那須野/],['日光市',/今市/]];
 
-// 所在地の判定順：店舗の住所 → イベントの地域 → アクセス欄 → 店名
 function eventCityOf(ev,dir=getAllShopDirectory()){
   const info=dir[ev?.shop];
   for(const text of [info?.address,ev?.area,info?.access]){
@@ -1578,7 +1581,6 @@ function renderEventAreaFilter(){
 <div class="city-grid" role="group" aria-label="${region.label}の対象地域">${cityButton('','すべて',cities.filter(c=>region.cities.includes(c)).length)}${region.cities.map(c=>cityButton(c,c,cities.filter(x=>x===c).length)).join('')}</div>`;
 }
 
-// 「登録店」「全店」では、予定がない店舗も含めて店舗情報を一覧表示する
 function renderEventShopList(){
   if(eventAreaFilter!=='watched'&&eventAreaFilter!=='all')return '';
   const watchedOnly=eventAreaFilter==='watched';
@@ -1687,69 +1689,150 @@ async function fetchRepoNewMachinesJson(timeoutMs=5000){
   }
 }
 
+async function fetchRepoShopEventsJson(timeoutMs=4500){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    const res=await fetch('./data/shop-events.json',{cache:'no-store',signal:ctrl.signal});
+    if(!res.ok)return [];
+    const data=await res.json();
+    const rawList=Array.isArray(data)?data:(Array.isArray(data?.events)?data.events:[]);
+    return rawList.map(ev=>({
+      date:String(ev?.date||'').trim(),
+      shop:String(ev?.shop||'').trim(),
+      area:String(ev?.area||'栃木県内').trim(),
+      title:String(ev?.title||'イベント・取材').trim(),
+      detail:String(ev?.detail||'JSONから取得').trim()
+    })).filter(ev=>ev.shop&&ev.title);
+  }catch(_e){
+    return [];
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+function parseEventsFromHtmlLines(lines,curY,curM){
+  const found=[];
+  for(let i=0;i<lines.length;i++){
+    const dm=lines[i].match(/(?:^|\D)(?:202\d[\/\-])?(1[0-2]|0?[1-9])[\/\-](3[01]|[12]\d|0?[1-9])(?!\d)/);
+    const shopCand=lines[i+1];
+    if(dm&&isPlausibleShopLine(shopCand)&&(getAllShopNames().includes(shopCand)||/店$/.test(shopCand))){
+      const mo=Number(dm[1]),da=Number(dm[2]);
+      const dStr=normalizeMmDd(`${mo}/${da}`);
+      if(!dStr)continue;
+      let evY=curY;
+      if(curM===12&&mo===1)evY=curY+1;
+      else if(curM===1&&mo===12)evY=curY-1;
+      const nearby=[lines[i+2],lines[i+3],lines[i+4]].filter(Boolean).join(' ');
+      const areaMatch=nearby.match(/(那須塩原市|大田原市|矢板市|那須烏山市|那須町|塩谷町|那珂川町|日光市|宇都宮市|鹿沼市|真岡市|さくら市|上三川町|益子町|茂木町|市貝町|芳賀町|高根沢町|小山市|栃木市|佐野市|足利市|下野市|壬生町|野木町)/);
+      const titleCand=[lines[i+2],lines[i+3]].find(isPlausibleEventTitleLine);
+      const evObj={
+        date:dStr,
+        shop:shopCand,
+        area:areaMatch?areaMatch[1]:'栃木県内',
+        title:titleCand||'取材・来店スケジュール',
+        detail:`${evY}/${dStr} スケジュールから取得`
+      };
+      if(!isPastEventDate(evObj)&&!isOutsideEventWindow(evObj)){
+        found.push(evObj);
+      }
+    }
+    if(found.length>=30)break;
+  }
+  return found;
+}
+
+function parseTextToEvent(rawText){
+  const text=String(rawText||'').trim();
+  if(!text)return null;
+  const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const full=lines.join(' ');
+  let dateStr=todayMmDd();
+  const slashM=full.match(/(?:^|\D)(1[0-2]|0?[1-9])[\/](3[01]|[12]\d|0?[1-9])(?!\d)/);
+  const jpM=full.match(/(1[0-2]|0?[1-9])月(3[01]|[12]\d|0?[1-9])日/);
+  if(slashM)dateStr=normalizeMmDd(`${slashM[1]}/${slashM[2]}`)||dateStr;
+  else if(jpM)dateStr=normalizeMmDd(`${jpM[1]}/${jpM[2]}`)||dateStr;
+
+  const knownShop=getAllShopNames().find(s=>full.includes(s));
+  const shopMatch=full.match(/([^\sのをにへガ・｜|【】「」()（）]{2,25}店)/);
+  const shop=knownShop||(shopMatch?shopMatch[1]:'');
+  if(!shop)return null;
+
+  const areaMatch=full.match(/(那須塩原市|大田原市|矢板市|那須烏山市|那須町|塩谷町|那珂川町|日光市|宇都宮市|鹿沼市|真岡市|さくら市|上三川町|益子町|茂木町|市貝町|芳賀町|高根沢町|小山市|栃木市|佐野市|足利市|下野市|壬生町|野木町)/);
+  const titleLine=lines.find(l=>l!==shop&&!/^(https?:\/\/|#)/.test(l))||'来店・取材イベント';
+
+  return {
+    date:dateStr,
+    shop,
+    area:areaMatch?areaMatch[1]:'栃木県内',
+    title:titleLine.slice(0,45),
+    detail:`告知・メモ取込：${full.slice(0,80)}`
+  };
+}
+
+function importEventFromTextPaste(){
+  const parsed=parseTextToEvent(textImportDraft);
+  if(!parsed){
+    msg='店舗名（〇〇店など）を判別できませんでした。日付・店舗名・内容を含めて貼り付けてください。';
+    render();
+    return;
+  }
+  shopEvents=pruneEndedEvents([parsed,...shopEvents]);
+  const saved=saveFeed('events',shopEvents);
+  textImportDraft='';
+  msg=saved
+    ?`「${parsed.date} ${parsed.shop}：${parsed.title}」を追加しました。`
+    :'追加しましたが、端末への保存に失敗しました。';
+  render();
+}
+
 async function fetchLiveShopEvents(silent=false){
   if(eventLoading)return;
   eventLoading=true;
   if(tab==='event')render();
-  const sources=[
+
+  const baseSources=[
     'https://api.allorigins.win/raw?url='+encodeURIComponent('https://p-town.dmm.com/schedules/tochigi'),
     'https://api.allorigins.win/raw?url='+encodeURIComponent('https://p-town.dmm.com/shops/tochigi'),
     'https://api.allorigins.win/raw?url='+encodeURIComponent('https://www.p-world.co.jp/tochigi/halls')
   ];
-  let parsed=[];
+  const allUrls=[...new Set([...baseSources,...EXTRA_EVENT_SOURCES])];
+
   const now=new Date();
   const curY=now.getFullYear(),curM=now.getMonth()+1;
   const targetMonthsLabel=eventMonthsSummaryLabel();
-  for(const url of sources){
+
+  let collected=await fetchRepoShopEventsJson(4500);
+  let hitCount=collected.length?1:0;
+
+  for(const url of allUrls){
     const html=await fetchTextWithTimeout(url,4500);
     if(!html)continue;
-    const lines=htmlToLines(html);
-    const found=[];
-    for(let i=0;i<lines.length;i++){
-      const dm=lines[i].match(/(?:^|\D)(?:202\d[\/\-])?(1[0-2]|0?[1-9])[\/\-](3[01]|[12]\d|0?[1-9])(?!\d)/);
-      const shopCand=lines[i+1];
-      if(dm&&isPlausibleShopLine(shopCand)&&(getAllShopNames().includes(shopCand)||/店$/.test(shopCand))){
-        const mo=Number(dm[1]),da=Number(dm[2]);
-        const dStr=normalizeMmDd(`${mo}/${da}`);
-        if(!dStr)continue;
-        let evY=curY;
-        if(curM===12&&mo===1)evY=curY+1;
-        else if(curM===1&&mo===12)evY=curY-1;
-        const nearby=[lines[i+2],lines[i+3],lines[i+4]].filter(Boolean).join(' ');
-        const areaMatch=nearby.match(/(那須塩原市|大田原市|矢板市|那須烏山市|那須町|塩谷町|那珂川町|日光市|宇都宮市|鹿沼市|真岡市|さくら市|上三川町|益子町|茂木町|市貝町|芳賀町|高根沢町|小山市|栃木市|佐野市|足利市|下野市|壬生町|野木町)/);
-        const titleCand=[lines[i+2],lines[i+3]].find(isPlausibleEventTitleLine);
-        const title=titleCand||'取材・来店スケジュール';
-        const evObj={
-          date:dStr,
-          shop:shopCand,
-          area:areaMatch?areaMatch[1]:'栃木県内',
-          title,
-          detail:`${evY}/${dStr} 栃木県スケジュールから取得`
-        };
-        if(isPastEventDate(evObj)||isOutsideEventWindow(evObj))continue;
-        found.push(evObj);
-      }
-      if(found.length>=25)break;
-    }
-    if(found.length>=1){
-      parsed=pruneEndedEvents([...shopEvents,...found]).slice(0,80);
-      break;
+    const found=parseEventsFromHtmlLines(htmlToLines(html),curY,curM);
+    if(found.length){
+      hitCount++;
+      collected=[...collected,...found];
     }
   }
+
   eventLoading=false;
   const stamp=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-  if(parsed.length>=1){
-    shopEvents=parsed;
+
+  if(collected.length){
+    shopEvents=pruneEndedEvents([...shopEvents,...collected]).slice(0,120);
     const cacheSaved=saveFeed('events',shopEvents);
-    eventSyncedAt=`ライブ取得 ${stamp}（栃木県全域・${targetMonthsLabel}・${parsed.length}件${cacheSaved?'':'・端末保存失敗'}）`;
-    if(!silent)msg=cacheSaved
-      ?`栃木県全域のイベント情報（${targetMonthsLabel}・${parsed.length}件）を更新しました。`
-      :`イベント情報は取得できましたが、端末への保存に失敗しました。次回起動時に保持されない可能性があります。`;
+    eventSyncedAt=`複数ソース取得 ${stamp}（${hitCount}系統・${targetMonthsLabel}・${shopEvents.length}件${cacheSaved?'':'・端末保存失敗'}）`;
+    if(!silent){
+      msg=cacheSaved
+        ?`イベント情報（${targetMonthsLabel}・${shopEvents.length}件）を更新しました。`
+        :'イベント情報は取得できましたが、端末への保存に失敗しました。次回起動時に保持されない可能性があります。';
+    }
   }else{
     shopEvents=pruneEndedEvents(shopEvents.length?shopEvents:[...INITIAL_SHOP_EVENTS]);
-    eventSyncedAt=`保持中 ${stamp}（栃木県全域・${targetMonthsLabel}・外部取得未反映）`;
+    eventSyncedAt=`保持中 ${stamp}（${targetMonthsLabel}・外部取得未反映）`;
     if(!silent)msg=`外部取得に失敗したため、現在保持中のイベント一覧（${targetMonthsLabel}）を表示しています。`;
   }
+
   syncEvePopupState(false,{deferWhileTyping:true});
   if(tab==='event'||tab==='home')render();
   else renderEvePopup();
@@ -2162,7 +2245,12 @@ return `${tomorrowAlertBannerHtml()}<div class="card">
 ${renderEventAreaFilter()}
 </div>
 <h2>${esc(eventFilterLabel())}の予定（${rows.length}件・店名タップで店舗情報／★で前日告知登録）</h2>
-<div class="card">${rows.length?rows.map(ev=>{const key=shopKeyOf(ev);const isOpen=expandedShopKey===key;const sInfo=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);return `<div class="row"><div><span class="tag">${esc(ev.date)}</span><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${isOpen}">${esc(ev.shop)}</button>${sInfo.isEventDayStrong?`<span class="strong-badge">${esc(ev.date)}強い日</span>`:''}<div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div>${renderShopDetailCard(ev)}</div><div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="${sInfo.isWatched?'on':''}" style="min-height:44px;padding:4px 8px;font-size:13px" data-togglewatch="${esc(ev.shop)}">${sInfo.isWatched?'★ 登録中':'☆ 前日'}</button><button type="button" style="min-height:44px;padding:4px 10px;font-size:13px" data-useshop="${esc(ev.shop)}">入力</button></div></div>`;}).join(''):'<div class="s">該当するイベントはありません。</div>'}</div>${renderEventShopList()}`},
+<div class="card">${rows.length?rows.map(ev=>{const key=shopKeyOf(ev);const isOpen=expandedShopKey===key;const sInfo=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);return `<div class="row"><div><span class="tag">${esc(ev.date)}</span><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${isOpen}">${esc(ev.shop)}</button>${sInfo.isEventDayStrong?`<span class="strong-badge">${esc(ev.date)}強い日</span>`:''}<div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div>${renderShopDetailCard(ev)}</div><div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="${sInfo.isWatched?'on':''}" style="min-height:44px;padding:4px 8px;font-size:13px" data-togglewatch="${esc(ev.shop)}">${sInfo.isWatched?'★ 登録中':'☆ 前日'}</button><button type="button" style="min-height:44px;padding:4px 10px;font-size:13px" data-useshop="${esc(ev.shop)}">入力</button></div></div>`;}).join(''):'<div class="s">該当するイベントはありません。</div>'}</div>
+<div class="card" style="margin-top:12px">
+<div><b>告知・メモテキストから追加</b></div>
+<textarea id="eventTextPaste" rows="2" style="margin-top:6px" placeholder="例：12/18 マルハン小山千駄塚店 来店取材">${esc(textImportDraft)}</textarea>
+<button type="button" class="secondary" id="addTextEventBtn">貼り付け文からイベント追加</button>
+</div>${renderEventShopList()}`},
 newtab(){
 const mmdd=todayMmDd();
 const todayRows=machinesForDate(mmdd);
@@ -2320,6 +2408,7 @@ document.addEventListener('input',e=>{
     if($('qItems'))$('qItems').innerHTML=rows.length?rows.map(item).join(''):'<div class="s">条件に合う記録はありません。</div>';
     return;
   }
+  if(id==='eventTextPaste'){textImportDraft=e.target.value;return;}
   if(id==='customShopName'){customShopDraftName=e.target.value;return;}
   if(id==='customShopDays'){customShopDraftDays=e.target.value;return;}
   if(id==='customShopAnni'){customShopDraftAnni=e.target.value;return;}
@@ -2518,6 +2607,10 @@ else if(b.id==='addCustomShopBtn'){
   if($('customShopDays'))customShopDraftDays=$('customShopDays').value;
   if($('customShopAnni'))customShopDraftAnni=$('customShopAnni').value;
   addCustomShopFromDraft();
+}
+else if(b.id==='addTextEventBtn'){
+  if($('eventTextPaste'))textImportDraft=$('eventTextPaste').value;
+  importEventFromTextPaste();
 }
 else if(d.efilter){setArm('');eventAreaFilter=d.efilter;eventCityFilter='';expandedShopKey='';msg='';render();}
 else if(d.ecity!==undefined){setArm('');eventCityFilter=d.ecity;expandedShopKey='';msg='';render();}
