@@ -130,7 +130,7 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 <main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
-const APP_UPDATED_AT='2026-12-16 18:45';
+const APP_UPDATED_AT='2026-12-17 07:15';
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
 const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
 const NEW_MACHINE_MONTHS_AHEAD=2;
@@ -577,7 +577,8 @@ const resolveMmDdToDate=(mmdd,hintText='',fallbackYm='')=>{
   if(!norm)return null;
   const [evM,evD]=norm.split('/').map(Number);
 
-  const ymMatch=String(hintText||'').match(/(202\d)[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  // 本文中の別の日付（告知日など）を開催日と取り違えないよう、月日が一致する年月日だけ使う
+  const ymMatch=[...String(hintText||'').matchAll(/(202\d)[\/\-](\d{1,2})[\/\-](\d{1,2})/g)].find(m=>Number(m[2])===evM&&Number(m[3])===evD);
   if(ymMatch){
     const dt=new Date(Number(ymMatch[1]),Number(ymMatch[2])-1,Number(ymMatch[3]));
     return Number.isNaN(dt.getTime())?null:dt;
@@ -703,6 +704,7 @@ const wdayLabel=dateStr=>{
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cleanInt=s=>String(s??'').normalize('NFKC').replace(/[^\d]/g,'').replace(/^0+(?=\d)/,'');
+const toAmount=v=>typeof v==='number'?(Number.isFinite(v)?Math.round(Math.abs(v)):0):+(cleanInt(v)||0);
 const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';
 const pl=n=>`<span class="${n>0?'p':n<0?'m':''}">${n>0?'+':''}${yen(n)}</span>`;
 const diff=r=>r.out-r.in, sum=(a,f)=>a.reduce((t,r)=>t+f(r),0);
@@ -724,7 +726,7 @@ const normRec=(r,i=0)=>{
   const seq=Number.isFinite(rawSeq)&&rawSeq>0?Math.floor(rawSeq):seqCounter++;
   if(seq>=seqCounter)seqCounter=seq+1;
   const startCountRaw=r?.startCount;
-  const startCount=startCountRaw===''||startCountRaw===undefined||startCountRaw===null?0:Math.max(0,Math.round(+(cleanInt(startCountRaw)||0)));
+  const startCount=startCountRaw===''||startCountRaw===undefined||startCountRaw===null?0:toAmount(startCountRaw);
   return {
     id:typeof r?.id==='string'&&r.id.trim()?r.id.trim():uid()+'_'+i,
     seq,
@@ -734,8 +736,8 @@ const normRec=(r,i=0)=>{
     machineNo:String(r?.machineNo??'').normalize('NFKC').trim(),
     startCount,
     shop:String(r?.shop??'').trim(),
-    in:Math.max(0,Math.round(+(cleanInt(r?.in)||0))),
-    out:Math.max(0,Math.round(+(cleanInt(r?.out)||0))),
+    in:toAmount(r?.in),
+    out:toAmount(r?.out),
     memo:String(r?.memo??''),
     koyaku:normKoyaku(r?.koyaku)
   };
@@ -807,7 +809,7 @@ let db={
 };
 try{
   const raw=JSON.parse(localStorage.getItem(KEY))||{};
-  db.budget=Math.max(0,Math.round(+(cleanInt(raw.budget)||0)));
+  db.budget=toAmount(raw.budget);
   db.theme=['auto','light','dark'].includes(raw.theme)?raw.theme:'auto';
   db.presets=[...FIXED_PRESETS];
   if(Array.isArray(raw.rec))db.rec=raw.rec.map((r,i)=>normRec(r,i));
@@ -1245,7 +1247,7 @@ function renderShopDetailCard(ev){
 }
 
 function getBackupAlertInfo(){
-  if(!db.rec.length)return null;
+  if(!db.rec.length||isStandalonePwa())return null;
   const now=Date.now();
   if(reminderDismissedUntil>now)return null;
   if(!db.lastBackupAt){
@@ -1430,7 +1432,7 @@ function setArm(v){
     if(armed===v){
       armed='';
       if(v==='restore'){pendingRestoreText='';pendingRestoreFileName='';msg='復元の確認が時間切れになりました。もう一度読み込んでください。';}
-      render();
+      renderWhenIdle();
     }
   },v==='restore'?30000:5000);
 }
@@ -1780,6 +1782,11 @@ function importEventFromTextPaste(){
     render();
     return;
   }
+  if(isPastEventDate(parsed)||isOutsideEventWindow(parsed)){
+    msg=`「${parsed.date} ${parsed.shop}」は終了済みか対象期間（${eventMonthsSummaryLabel()}）外のため追加していません。日付を確認してください。`;
+    render();
+    return;
+  }
   shopEvents=pruneEndedEvents([parsed,...shopEvents]);
   const saved=saveFeed('events',shopEvents);
   textImportDraft='';
@@ -1837,7 +1844,7 @@ async function fetchLiveShopEvents(silent=false){
   }
 
   syncEvePopupState(false,{deferWhileTyping:true});
-  if(tab==='event'||tab==='home')render();
+  if(tab==='event'||tab==='home')renderWhenIdle();
   else renderEvePopup();
 }
 
@@ -1861,7 +1868,7 @@ async function fetchLiveNewMachines(silent=false){
         ?`最新の新台リスト（${newMachines.length}機種）を読み込みました。`+(todayCount?`本日導入は${todayCount}機種です。`:'')
         :`最新の新台リストは取得できましたが、端末への保存に失敗しました。次回起動時に保持されない可能性があります。`;
     }
-    if(tab==='newtab'||tab==='home')render();
+    if(tab==='newtab'||tab==='home')renderWhenIdle();
     return;
   }
 
@@ -1920,7 +1927,7 @@ async function fetchLiveNewMachines(silent=false){
     const todayCount=machinesForDate(todayMmDd()).length;
     if(todayCount)msg+=`本日導入は${todayCount}機種です。`;
   }
-  if(tab==='newtab'||tab==='home')render();
+  if(tab==='newtab'||tab==='home')renderWhenIdle();
 }
 
 function koyakuHtml(){
@@ -2001,7 +2008,9 @@ function filteredAllList(){
       const net=diff(r);
       const numCandidates=[r.in,r.out,Math.abs(net),net].map(n=>String(n));
       if(isPureNumberQuery){
-        if(numCandidates.some(s=>s===qDigits||s===filterQuery.trim()))return true;
+        const sign=filterQuery.trim()[0];
+        if(sign==='+'||sign==='-'){if(net===(sign==='-'?-1:1)*Number(qDigits))return true;}
+        else if(numCandidates.includes(qDigits))return true;
       }else if(numCandidates.some(s=>s.includes(qDigits))){
         return true;
       }
@@ -2035,7 +2044,7 @@ function toCsv(rows=sorted()){
   return '\uFEFF'+lines.join('\r\n');
 }
 
-function applyRestoreJsonText(t,sourceName=''){
+function applyRestoreJsonText(t,sourceName='',confirmed=false){
   let j;
   try{
     j=JSON.parse(t);
@@ -2100,7 +2109,7 @@ function applyRestoreJsonText(t,sourceName=''){
     return false;
   }
   const chosenName=sourceName||pendingRestoreFileName||j.fileName||'バックアップ.json';
-  if(armed!=='restore'||pendingRestoreText!==t){
+  if(!confirmed||armed!=='restore'||pendingRestoreText!==t){
     pendingRestoreText=t;
     pendingRestoreFileName=chosenName;
     msg=`${chosenName}（${j.rec.length}件）を読み込みました。「復元を確定する」を押すと上書き復元します。`;
@@ -2108,11 +2117,12 @@ function applyRestoreJsonText(t,sourceName=''){
     render();
     return false;
   }
+  if(!confirmDiscard())return false;
   const incoming=j.rec.map((r,i)=>normRec({...r,id:uid()+'_'+i},i));
   const maxSeq=incoming.reduce((m,r)=>Math.max(m,r.seq||0),0);
   seqCounter=Math.max(seqCounter,maxSeq+1);
   const nextTheme=['auto','light','dark'].includes(j.theme)?j.theme:db.theme;
-  const nextBudget=j.budget!==undefined?Math.max(0,Math.round(+(cleanInt(j.budget)||0))):db.budget;
+  const nextBudget=j.budget!==undefined?toAmount(j.budget):db.budget;
   const nextWatched=Array.isArray(j.watchedShops)?[...new Set(j.watchedShops.map(s=>String(s||'').trim()).filter(Boolean))]:db.watchedShops;
   const nextCustom=Array.isArray(j.customShops)?j.customShops.filter(x=>x&&typeof x.name==='string'&&x.name.trim()):db.customShops;
   const hasEve=['eveNotifyTime','eveNotifyEnabled','eveNotifyStart'].some(k=>k in j);
@@ -2320,13 +2330,13 @@ const diffs=target.map(diff);
 const actualTotal=sum(target,diff);
 const avgIn=n?Math.round(sum(target,r=>r.in)/n):0;
 const avgOut=n?Math.round(sum(target,r=>r.out)/n):0;
-const maxWin=diffs.length?Math.max(...diffs):0;
-const maxLoss=diffs.length?Math.min(...diffs):0;
+const maxWin=Math.max(0,...diffs);
+const maxLoss=Math.min(0,...diffs);
 const best=bestWinRecord(target);
 const periodLabel=statsPeriod==='thisMonth'?'今月':statsPeriod==='prevMonth'?'先月':'全期間';
 return `<div class="three">${[['all','全期間'],['thisMonth','今月'],['prevMonth','先月']].map(([k,label])=>`<button type="button" class="${statsPeriod===k?'on':''}" data-period="${k}">${label}</button>`).join('')}</div>
 <div class="card" style="margin-top:10px"><span class="s">${periodLabel}の収支（${n}回・${calcStreak(target)}）</span><div class="big">${pl(actualTotal)}</div>
-<div class="grid two-col"><div><span class="s">平均投資</span><b>${yen(avgIn)}</b></div><div><span class="s">平均回収</span><b>${yen(avgOut)}</b></div><div><span class="s">最大勝ち</span><b>${n?pl(maxWin):'—'}</b></div><div><span class="s">最大負け</span><b>${n?pl(maxLoss):'—'}</b></div></div>
+<div class="grid two-col"><div><span class="s">平均投資</span><b>${yen(avgIn)}</b></div><div><span class="s">平均回収</span><b>${yen(avgOut)}</b></div><div><span class="s">最大勝ち</span><b>${maxWin?pl(maxWin):'—'}</b></div><div><span class="s">最大負け</span><b>${maxLoss?pl(maxLoss):'—'}</b></div></div>
 <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><span class="s">最大の勝ち記録（日付・店・機種・金額）</span>${best?`<div style="margin-top:4px"><b>${esc(best.name)}</b>（${pl(diff(best))}）</div><div class="s">${esc(recMeta(best))}</div>`:'<div class="s" style="margin-top:4px">勝ち記録はありません。</div>'}</div></div>
 <h2>機種別</h2>${table(group(r=>r.name,target).sort((a,b)=>b.t-a.t))}
 <h2>店舗別</h2>${table(group(r=>r.shop||'店舗未設定',target).sort((a,b)=>b.t-a.t))}
@@ -2364,6 +2374,16 @@ function dismissToast(){
   toastShown='';
   clearTimeout(toastTimer);
   $('toast').textContent='';
+}
+// 通信完了やタイマーなど、ユーザー操作以外からの再描画はこちらを使う（入力中の欄を作り直さない）
+let idleRenderTimer=null;
+function renderWhenIdle(){
+  clearTimeout(idleRenderTimer);
+  if(pointerIsDown||document.activeElement?.matches?.('#app input,#app textarea,#app select')){
+    idleRenderTimer=setTimeout(renderWhenIdle,1000);
+    return;
+  }
+  render();
 }
 function render(){
 const restoreArmed=armed==='restore'&&pendingRestoreText;
@@ -2520,7 +2540,7 @@ if(b.id==='dismissBackupReminderBtn'){
 }
 if(b.id==='headLoadBtn'){
   if(armed==='restore'&&pendingRestoreText){
-    applyRestoreJsonText(pendingRestoreText,pendingRestoreFileName);
+    applyRestoreJsonText(pendingRestoreText,pendingRestoreFileName,true);
   }else{
     triggerLoadBackupFile();
   }
@@ -2531,11 +2551,7 @@ if(b.id==='quickSaveBackupBtn'){
   return;
 }
 if(b.id==='quickLoadBackupBtn'){
-  if(armed==='restore'&&pendingRestoreText){
-    applyRestoreJsonText(pendingRestoreText,pendingRestoreFileName);
-  }else{
-    triggerLoadBackupFile();
-  }
+  triggerLoadBackupFile();
   return;
 }
 const d=b.dataset;
