@@ -130,7 +130,7 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 <main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
-const APP_UPDATED_AT='2026-12-17 07:15';
+const APP_UPDATED_AT='2026-12-17 07:25';
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
 const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
 const NEW_MACHINE_MONTHS_AHEAD=2;
@@ -1247,7 +1247,7 @@ function renderShopDetailCard(ev){
 }
 
 function getBackupAlertInfo(){
-  if(!db.rec.length||isStandalonePwa())return null;
+  if(!db.rec.length)return null;
   const now=Date.now();
   if(reminderDismissedUntil>now)return null;
   if(!db.lastBackupAt){
@@ -1272,28 +1272,47 @@ const isStandalonePwa=()=>
   window.navigator.standalone===true||
   document.referrer.startsWith('android-app://');
 
-function saveBackupJson(){
-  if(isStandalonePwa()){
+let backupBusy=false;
+async function saveBackupJson(){
+  if(backupBusy)return;
+  backupBusy=true;
+  try{
+    const nowMs=Date.now();
+    const stampJp=nowStampJp();
+    const fileName=`pachi-tracker-${nowStampFile()}.json`;
+    const payload=JSON.stringify({...db,fileName,fileTime:stampJp,lastBackupAt:nowMs,feeds:backupFeeds()},null,2);
+    // スマホのアプリ版はダウンロードが効かない場合があるため、共有画面から保存する
+    let shared=false;
+    if(isStandalonePwa()&&window.matchMedia?.('(pointer: coarse)').matches&&navigator.share&&navigator.canShare){
+      const file=new File([payload],fileName,{type:'application/json'});
+      if(navigator.canShare({files:[file]})){
+        try{
+          await navigator.share({files:[file]});
+          shared=true;
+        }catch(e){
+          if(e?.name==='AbortError'){
+            setArm('');
+            msg='バックアップの保存をキャンセルしました。';
+            render();
+            return;
+          }
+        }
+      }
+    }
+    if(!shared)downloadFile(payload,fileName,'application/json');
+    db.fileName=fileName;
+    db.fileTime=stampJp;
+    db.lastBackupAt=nowMs;
+    reminderDismissedUntil=0;
+    const ok=save();
     setArm('');
-    msg='アプリ版は自動保存されるので、バックアップはいりません。';
+    msg=!ok?`${fileName}を書き出しましたが、ローカル保存に失敗しました。`
+      :shared?`${fileName}を書き出しました。保存先にファイルがあるか確認してください。`
+      :`${fileName}（${stampJp}）を保存しました。`;
     render();
-    return;
+  }finally{
+    backupBusy=false;
   }
-  const nowMs=Date.now();
-  const stampJp=nowStampJp();
-  const fileName=`pachi-tracker-${nowStampFile()}.json`;
-  const payload=JSON.stringify({...db,fileName,fileTime:stampJp,lastBackupAt:nowMs},null,2);
-  downloadFile(payload,fileName,'application/json');
-  db.fileName=fileName;
-  db.fileTime=stampJp;
-  db.lastBackupAt=nowMs;
-  reminderDismissedUntil=0;
-  const ok=save();
-  setArm('');
-  pendingRestoreText='';
-  pendingRestoreFileName='';
-  msg=ok?`${fileName}（${stampJp}）を保存しました。`:`${fileName}をダウンロードしましたが、ローカル保存に失敗しました。`;
-  render();
 }
 
 function triggerLoadBackupFile(){
@@ -1402,7 +1421,62 @@ function saveFeed(name,list){
     return true;
   }catch(_e){return false;}
 }
+// HTML内の初期リストと、その識別キー
+const BUILTIN_FEEDS={
+  events:{list:()=>dedupeEvents(INITIAL_SHOP_EVENTS),keyOf:ev=>shopKeyOf(ev)},
+  machines:{list:()=>dedupeNewMachines(INITIAL_NEW_MACHINES),keyOf:m=>machineKeyOf(m)}
+};
+// 前回の起動以降に初期リストで追加・修正・削除された分だけを、端末に保存済みの一覧へ反映する
+function syncBuiltinFeeds(){
+  try{
+    const f=JSON.parse(localStorage.getItem(FEEDS_KEY))||{};
+    const seenAll=f.builtin||{};
+    const nextSeen={};
+    let changed=false;
+    for(const [name,{list,keyOf}] of Object.entries(BUILTIN_FEEDS)){
+      const current=list();
+      const seen=seenAll[name]||{};
+      const now=Object.fromEntries(current.map(x=>[keyOf(x),JSON.stringify(x)]));
+      nextSeen[name]=now;
+      const updated=current.filter(x=>seen[keyOf(x)]!==now[keyOf(x)]);
+      const removed=new Set(Object.keys(seen).filter(k=>!(k in now)));
+      if(!updated.length&&!removed.size)continue;
+      changed=true;
+      if(!Array.isArray(f[name]))continue;
+      const replaced=new Set(updated.map(keyOf));
+      f[name]=[...updated,...f[name].filter(x=>x&&!replaced.has(keyOf(x))&&!removed.has(keyOf(x)))];
+    }
+    if(!changed)return;
+    f.builtin=nextSeen;
+    localStorage.setItem(FEEDS_KEY,JSON.stringify(f));
+  }catch(_e){}
+}
+// バックアップには、初期リストにない分（貼り付け追加・取り込み・自動取得）を入れる
+function backupFeeds(){
+  const extra=(name,items)=>{
+    const {list,keyOf}=BUILTIN_FEEDS[name];
+    const builtin=new Set(list().map(keyOf));
+    return items.filter(x=>!builtin.has(keyOf(x)));
+  };
+  return {events:extra('events',shopEvents),machines:extra('machines',newMachines)};
+}
+// 復元は今ある一覧に追加する形（同じ項目はバックアップ側を優先）
+function restoreFeeds(feeds){
+  const pick=name=>Array.isArray(feeds?.[name])?feeds[name].filter(x=>x&&typeof x==='object'):[];
+  const events=pick('events'),machines=pick('machines');
+  let ok=true;
+  if(events.length){
+    shopEvents=pruneEndedEvents([...events,...shopEvents]);
+    ok=saveFeed('events',shopEvents)&&ok;
+  }
+  if(machines.length){
+    newMachines=pruneBeyondTwoMonths([...machines,...newMachines]);
+    ok=saveFeed('machines',newMachines)&&ok;
+  }
+  return ok;
+}
 function loadFeeds(){
+  syncBuiltinFeeds();
   try{
     const f=JSON.parse(localStorage.getItem(FEEDS_KEY))||{};
     if(Array.isArray(f.events)){
@@ -2171,7 +2245,8 @@ function applyRestoreJsonText(t,sourceName='',confirmed=false){
   lastTouched=null;
   resetDraft();
   setArm('');
-  msg=`${chosenName}（${incoming.length}件・${stampJp}）から復元しました。`;
+  const feedsOk=restoreFeeds(j.feeds);
+  msg=`${chosenName}（${incoming.length}件・${stampJp}）から復元しました。`+(feedsOk?'':'イベント・新台の一覧は端末に保存できませんでした。');
   render();
   return true;
 }
