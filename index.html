@@ -86,6 +86,12 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 .shop-detail-box .two{grid-template-columns:1fr}
 .three button{white-space:nowrap;padding-left:2px;padding-right:2px;font-size:14px}
 @media (max-width:360px){.filters{gap:3px}.filters button{font-size:11px}}
+.area-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:8px}
+.area-grid button{grid-column:span 3;min-width:0;min-height:44px;padding:4px 2px;font-size:13px;white-space:nowrap}
+.area-grid button:nth-child(-n+3){grid-column:span 4}
+.city-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.city-grid button{min-width:0;min-height:44px;padding:4px 2px;font-size:13px;white-space:nowrap}
+@media (max-width:360px){.area-grid,.city-grid{gap:4px}.area-grid button,.city-grid button{font-size:11px}}
 .note{border:1px dashed var(--mute);border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:10px}
 .alert-banner{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card));border-radius:12px;padding:12px;margin-bottom:12px}
 .eve-banner{border:2px solid var(--plus);background:color-mix(in srgb,var(--plus) 10%,var(--card));border-radius:12px;padding:12px;margin-bottom:12px}
@@ -484,7 +490,7 @@ const INITIAL_NEW_MACHINES=[
 const INITIAL_SHOP_EVENTS=[
   {date:'12/14',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'BASHtv パチフェ(禅)',detail:'2026/12/14(月) スケジュール掲載'},
   {date:'12/15',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'BASHtv スロフェ(律,輝)',detail:'2026/12/15(火) 抽選8:30〜 / 9:00開店'},
-  {date:'12/15',shop:'ニラク大田原加治屋店',area:'大田原市',title:'ぱちタウンコレクション',detail:'2026/12/15(火) 09:00〜23:00'},
+  {date:'12/15',shop:'ニラク大田原加治屋店',area:'那須塩原市',title:'ぱちタウンコレクション',detail:'2026/12/15(火) 09:00〜23:00'},
   {date:'12/16',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'フェスメディアX ニャンバーワン2nd',detail:'2026/12/16(水) スケジュール掲載'},
   {date:'12/16',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'フェスメディアX ナインピース',detail:'2026/12/16(水) 栃木・県南エリア'},
   {date:'12/17',shop:'マルハン鹿沼店',area:'鹿沼市茂呂',title:'フェスメディアX キングニャンバーワン2nd',detail:'2026/12/17(木) 栃木県スケジュール掲載'},
@@ -495,7 +501,7 @@ const INITIAL_SHOP_EVENTS=[
   {date:'12/21',shop:'ライブガーデン小山粟宮スタンダード店',area:'小山市粟宮',title:'ぱちおび的来店遊技（ゲスト：神谷玲子）',detail:'2026/12/21(月) 来店予定'},
   {date:'12/25',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'スロレポ煌（カワサキカオリ）',detail:'2026/12/25(金) スケジュール掲載'},
   {date:'12/26',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'ぱちおび的来店遊技（ゲスト：成田ゆうこ）',detail:'2026/12/26(土) 来店予定'},
-  {date:'12/27',shop:'ニラク大田原加治屋店',area:'大田原市',title:'1GAME TV生配信（あおい）',detail:'2026/12/27(日) スケジュール掲載'},
+  {date:'12/27',shop:'ニラク大田原加治屋店',area:'那須塩原市',title:'1GAME TV生配信（あおい）',detail:'2026/12/27(日) スケジュール掲載'},
   {date:'01/07',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'1月スケジュール取材予定',detail:'2027/01/07(木) 翌月スケジュール掲載'},
   {date:'01/17',shop:'MGM小山本郷店',area:'小山市本郷町',title:'1月来店取材予定',detail:'2027/01/17(日) 翌月スケジュール掲載'}
 ];
@@ -939,7 +945,7 @@ let evePopupAckDate='';
 let pointerIsDown=false,blurSyncTimer=null;
 
 let shopEvents=pruneEndedEvents([...INITIAL_SHOP_EVENTS]);
-let eventAreaFilter='all',eventRangeFilter='2m',eventOnlyWatched=false,eventSyncedAt=`初期リスト（栃木県全域・${eventMonthsSummaryLabel()}・${EVENT_END_HOUR}時${String(EVENT_END_MINUTE).padStart(2,'0')}分以降終了除外）`,eventLoading=false;
+let eventAreaFilter='all',eventCityFilter='',eventRangeFilter='2m',eventSyncedAt=`初期リスト（栃木県全域・${eventMonthsSummaryLabel()}・${EVENT_END_HOUR}時${String(EVENT_END_MINUTE).padStart(2,'0')}分以降終了除外）`,eventLoading=false;
 let expandedShopKey='';
 
 const shopKeyOf=ev=>`${normalizeMmDd(ev.date)||ev.date}_${String(ev.shop||'').normalize('NFKC').trim()}_${normEventTitle(ev.title)}`;
@@ -1515,20 +1521,77 @@ function filteredNewMachines(){
   }).sort((a,b)=>a.ym.localeCompare(b.ym)||a.date.localeCompare(b.date));
 }
 
-function eventRegionKey(ev){
-  const text=`${ev?.area||''} ${ev?.shop||''}`;
-  if(text.includes('小山'))return 'oyama';
-  if(/宇都宮|鹿沼|真岡|さくら|氏家|上三川|高根沢/.test(text))return 'kenou';
-  return 'other';
+const EVENT_REGIONS={
+  kita:{label:'県北エリア',cities:['那須塩原市','大田原市','矢板市','那須烏山市','那須町','塩谷町','那珂川町','日光市']},
+  chuo:{label:'県央エリア',cities:['宇都宮市','鹿沼市','真岡市','さくら市','上三川町','益子町','茂木町','市貝町','芳賀町','高根沢町']},
+  nan:{label:'県南エリア',cities:['小山市','栃木市','佐野市','足利市','下野市','壬生町','野木町']}
+};
+const EVENT_CITIES=Object.values(EVENT_REGIONS).flatMap(r=>r.cities);
+const EVENT_AREA_BUTTONS=[['kita','県北エリア'],['chuo','県央エリア'],['nan','県南エリア'],['oyama','小山市'],['tochigi','栃木市'],['watched','登録店'],['all','全店']];
+// 店名だけで所在地を判定するためのキーワード（「栃木県」は栃木市とみなさない）
+const CITY_NAME_HINTS=[...EVENT_CITIES.map(c=>[c,c==='栃木市'?/栃木(?!県)/:c==='那須町'?/那須町/:new RegExp(c.replace(/[市町]$/,''))]),['さくら市',/氏家/],['那須塩原市',/黒磯|西那須野/],['日光市',/今市/]];
+
+// 所在地の判定順：店舗の住所 → イベントの地域 → アクセス欄 → 店名
+function eventCityOf(ev,dir=getAllShopDirectory()){
+  const info=dir[ev?.shop];
+  for(const text of [info?.address,ev?.area,info?.access]){
+    const t=String(text||'').normalize('NFKC');
+    const city=EVENT_CITIES.find(c=>t.includes(c));
+    if(city)return city;
+  }
+  const shop=String(ev?.shop||'').normalize('NFKC');
+  return CITY_NAME_HINTS.find(([,re])=>re.test(shop))?.[0]||'';
+}
+
+function matchesEventArea(ev,dir){
+  if(eventAreaFilter==='all')return true;
+  if(eventAreaFilter==='watched')return isWatchedShop(ev.shop);
+  const city=eventCityOf(ev,dir);
+  if(eventAreaFilter==='oyama')return city==='小山市';
+  if(eventAreaFilter==='tochigi')return city==='栃木市';
+  if(eventCityFilter)return city===eventCityFilter;
+  return EVENT_REGIONS[eventAreaFilter].cities.includes(city);
+}
+
+function rangedShopEvents(){
+  return eventRangeFilter==='2m'?pruneEndedEvents(shopEvents):sortShopEvents(dedupeEvents(shopEvents).filter(ev=>!isPastEventDate(ev)));
 }
 
 function filteredShopEvents(){
-  const base=eventRangeFilter==='2m'?pruneEndedEvents(shopEvents):sortShopEvents(dedupeEvents(shopEvents).filter(ev=>!isPastEventDate(ev)));
-  return base.filter(ev=>{
-    if(eventOnlyWatched&&!isWatchedShop(ev.shop))return false;
-    if(eventAreaFilter==='all')return true;
-    return eventRegionKey(ev)===eventAreaFilter;
-  });
+  const dir=getAllShopDirectory();
+  return rangedShopEvents().filter(ev=>matchesEventArea(ev,dir));
+}
+
+function eventFilterLabel(){
+  if(eventCityFilter)return eventCityFilter;
+  return EVENT_AREA_BUTTONS.find(([k])=>k===eventAreaFilter)[1];
+}
+
+function renderEventAreaFilter(){
+  const region=EVENT_REGIONS[eventAreaFilter];
+  const buttons=EVENT_AREA_BUTTONS.map(([k,label])=>`<button type="button" class="${eventAreaFilter===k?'on':''}" aria-pressed="${eventAreaFilter===k}"${EVENT_REGIONS[k]?` aria-expanded="${eventAreaFilter===k}"`:''} data-efilter="${k}">${label}</button>`).join('');
+  if(!region)return `<div class="area-grid">${buttons}</div>`;
+  const dir=getAllShopDirectory();
+  const cities=rangedShopEvents().map(ev=>eventCityOf(ev,dir));
+  const cityButton=(value,label,count)=>`<button type="button" class="${eventCityFilter===value?'on':''}" aria-pressed="${eventCityFilter===value}" data-ecity="${value}">${label}（${count}）</button>`;
+  return `<div class="area-grid">${buttons}</div>
+<div class="city-grid" role="group" aria-label="${region.label}の対象地域">${cityButton('','すべて',cities.filter(c=>region.cities.includes(c)).length)}${region.cities.map(c=>cityButton(c,c,cities.filter(x=>x===c).length)).join('')}</div>`;
+}
+
+// 「登録店」「全店」では、予定がない店舗も含めて店舗情報を一覧表示する
+function renderEventShopList(){
+  if(eventAreaFilter!=='watched'&&eventAreaFilter!=='all')return '';
+  const watchedOnly=eventAreaFilter==='watched';
+  const events=rangedShopEvents();
+  const shops=watchedOnly?db.watchedShops:[...new Set([...getAllShopNames(),...events.map(ev=>ev.shop)])];
+  return `<h2>${watchedOnly?'登録店舗':'全店舗'}の情報（${shops.length}店）</h2>
+<div class="card">${shops.length?shops.map(shop=>{
+    const item={date:'',shop,area:'',title:'店舗情報'};
+    const key=shopKeyOf(item);
+    const count=events.filter(ev=>ev.shop===shop).length;
+    const watched=isWatchedShop(shop);
+    return `<div class="row"><div><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${expandedShopKey===key}">${esc(shop)}</button><div class="s">予定 ${count}件</div>${renderShopDetailCard(item)}</div><div><button type="button" class="${watched?'on':''}" style="min-height:44px;padding:4px 8px;font-size:13px" data-togglewatch="${esc(shop)}">${watched?'★ 登録中':'☆ 前日'}</button></div></div>`;
+  }).join(''):'<div class="s">登録店舗はまだありません。「全店」の一覧の「☆ 前日」から登録できます。</div>'}</div>`;
 }
 
 const isPlausibleShopLine=s=>{
@@ -1544,7 +1607,7 @@ const isPlausibleEventTitleLine=s=>{
   if(!t||t.length<2||t.length>45)return false;
   if(/^\d{1,2}:\d{2}|^\d{1,2}\/\d{1,2}|^202\d/.test(t))return false;
   if(/^(抽選|開店|閉店|一覧|スケジュール|もっと見る|PR|広告|実施日|栃木県|店舗案内|台数|駐車場|電話|住所|営業時間)$/i.test(t))return false;
-  if(/^栃木県\s*(小山市|宇都宮市|栃木市|足利市|佐野市|鹿沼市|真岡市|那須塩原市|大田原市|日光市|下野市|さくら市|野木町)/.test(t))return false;
+  if(/^栃木県\s*(那須塩原市|大田原市|矢板市|那須烏山市|那須町|塩谷町|那珂川町|日光市|宇都宮市|鹿沼市|真岡市|さくら市|上三川町|益子町|茂木町|市貝町|芳賀町|高根沢町|小山市|栃木市|佐野市|足利市|下野市|壬生町|野木町)/.test(t))return false;
   return true;
 };
 
@@ -1653,7 +1716,7 @@ async function fetchLiveShopEvents(silent=false){
         if(curM===12&&mo===1)evY=curY+1;
         else if(curM===1&&mo===12)evY=curY-1;
         const nearby=[lines[i+2],lines[i+3],lines[i+4]].filter(Boolean).join(' ');
-        const areaMatch=nearby.match(/(小山市|宇都宮市|栃木市|足利市|佐野市|鹿沼市|真岡市|那須塩原市|大田原市|日光市|下野市|さくら市|野木町)/);
+        const areaMatch=nearby.match(/(那須塩原市|大田原市|矢板市|那須烏山市|那須町|塩谷町|那珂川町|日光市|宇都宮市|鹿沼市|真岡市|さくら市|上三川町|益子町|茂木町|市貝町|芳賀町|高根沢町|小山市|栃木市|佐野市|足利市|下野市|壬生町|野木町)/);
         const titleCand=[lines[i+2],lines[i+3]].find(isPlausibleEventTitleLine);
         const title=titleCand||'取材・来店スケジュール';
         const evObj={
@@ -2096,10 +2159,10 @@ return `${tomorrowAlertBannerHtml()}<div class="card">
 <div><b>イベント・取材（${esc(monthsLabel)}）</b><div class="s">${eventLoading?'最新情報を自動取得中...':esc(eventSyncedAt)}</div></div>
 <button type="button" class="refresh-btn" id="refreshEventBtn" ${eventLoading?'disabled':''}>${eventLoading?'更新中...':'更新'}</button>
 </div>
-<div class="filters">${[['all','全域'],['oyama','小山市'],['kenou','宇都宮・県央'],['other','県北ほか']].map(([k,label])=>`<button type="button" class="${!eventOnlyWatched&&eventAreaFilter===k?'on':''}" data-efilter="${k}">${label}</button>`).join('')}<button type="button" class="${eventOnlyWatched?'on':''}" id="toggleOnlyWatchedBtn">登録店</button></div>
+${renderEventAreaFilter()}
 </div>
-<h2>予定一覧（${rows.length}件・店名タップで店舗情報／★で前日告知登録）</h2>
-<div class="card">${rows.length?rows.map(ev=>{const key=shopKeyOf(ev);const isOpen=expandedShopKey===key;const sInfo=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);return `<div class="row"><div><span class="tag">${esc(ev.date)}</span><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${isOpen}">${esc(ev.shop)}</button>${sInfo.isEventDayStrong?`<span class="strong-badge">${esc(ev.date)}強い日</span>`:''}<div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div>${renderShopDetailCard(ev)}</div><div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="${sInfo.isWatched?'on':''}" style="min-height:44px;padding:4px 8px;font-size:13px" data-togglewatch="${esc(ev.shop)}">${sInfo.isWatched?'★ 登録中':'☆ 前日'}</button><button type="button" style="min-height:44px;padding:4px 10px;font-size:13px" data-useshop="${esc(ev.shop)}">入力</button></div></div>`;}).join(''):'<div class="s">該当するイベントはありません。</div>'}</div>`},
+<h2>${esc(eventFilterLabel())}の予定（${rows.length}件・店名タップで店舗情報／★で前日告知登録）</h2>
+<div class="card">${rows.length?rows.map(ev=>{const key=shopKeyOf(ev);const isOpen=expandedShopKey===key;const sInfo=getShopInfo(ev.shop,ev.area,ev.detail,ev.date);return `<div class="row"><div><span class="tag">${esc(ev.date)}</span><button type="button" class="shop-link-btn" data-shopkey="${esc(key)}" aria-expanded="${isOpen}">${esc(ev.shop)}</button>${sInfo.isEventDayStrong?`<span class="strong-badge">${esc(ev.date)}強い日</span>`:''}<div style="font-weight:700;margin-top:2px">${esc(ev.title)}</div><div class="s">${esc(ev.area)} / ${esc(ev.detail)}</div>${renderShopDetailCard(ev)}</div><div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="${sInfo.isWatched?'on':''}" style="min-height:44px;padding:4px 8px;font-size:13px" data-togglewatch="${esc(ev.shop)}">${sInfo.isWatched?'★ 登録中':'☆ 前日'}</button><button type="button" style="min-height:44px;padding:4px 10px;font-size:13px" data-useshop="${esc(ev.shop)}">入力</button></div></div>`;}).join(''):'<div class="s">該当するイベントはありません。</div>'}</div>${renderEventShopList()}`},
 newtab(){
 const mmdd=todayMmDd();
 const todayRows=machinesForDate(mmdd);
@@ -2415,14 +2478,6 @@ else if(b.id==='clearEveNotifyTimeBtn'){
 }
 else if(b.id==='dismissTodayAlertBtn'){alertDismissedDate=ymd(new Date());render();}
 else if(b.id==='dismissEveAlertBtn'){eveAlertDismissedDate=ymd(new Date());popupOpen=false;render();}
-else if(b.id==='toggleOnlyWatchedBtn'){
-  setArm('');
-  eventOnlyWatched=!eventOnlyWatched;
-  if(!eventOnlyWatched&&eventAreaFilter!=='all')eventAreaFilter='all';
-  expandedShopKey='';
-  msg='';
-  render();
-}
 else if(d.togglewatch){
   setArm('');
   toggleWatchedShop(d.togglewatch);
@@ -2464,7 +2519,8 @@ else if(b.id==='addCustomShopBtn'){
   if($('customShopAnni'))customShopDraftAnni=$('customShopAnni').value;
   addCustomShopFromDraft();
 }
-else if(d.efilter){setArm('');eventOnlyWatched=false;eventAreaFilter=d.efilter;expandedShopKey='';msg='';render();}
+else if(d.efilter){setArm('');eventAreaFilter=d.efilter;eventCityFilter='';expandedShopKey='';msg='';render();}
+else if(d.ecity!==undefined){setArm('');eventCityFilter=d.ecity;expandedShopKey='';msg='';render();}
 else if(d.shopkey){setArm('');expandedShopKey=expandedShopKey===d.shopkey?'':d.shopkey;msg='';render();}
 else if(d.closeShop){expandedShopKey='';render();}
 else if(b.id==='refreshEventBtn'){setArm('');expandedShopKey='';await fetchLiveShopEvents(false);}
