@@ -121,16 +121,31 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:50;width:max-content;max-width:min(448px,calc(100% - 32px));max-height:30dvh;overflow-y:auto;background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer}
 .toast:empty{display:none}
 .toast.above-savebar{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:40;width:max-content;display:flex;align-items:center;gap:12px;white-space:nowrap;background:var(--fg);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.undo-bar button{min-height:40px;padding:4px 14px;font-size:14px;font-weight:700;background:var(--accent);color:var(--on);border-color:var(--accent)}
+.undo-bar button.undo-close{background:transparent;color:var(--bg);border:0;padding:0;min-width:36px;font-size:20px}
+#app.has-undo{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+.undo-bar.above-savebar{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.toast.above-undo{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.toast.above-savebar.above-undo{bottom:calc(194px + env(safe-area-inset-bottom,0px))}
+.home-today{padding:4px 14px 6px}
+.home-head{font-size:13px;font-weight:700;color:var(--mute);padding:8px 0 2px}
+.home-head+.home-empty{padding-bottom:6px}
+.home-line{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font-size:13px;line-height:1.4}
+.home-line .tag,.home-line .today-badge{flex-shrink:0;margin:0}
+.home-line span:last-child,.home-sub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-line .home-two{white-space:normal}.home-sub{display:block}
+.home-line.more{justify-content:flex-end;color:var(--mute);font-size:12px;border-bottom:0}
 .chips.amounts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .chips.amounts button{padding:6px 0;font-size:13px;min-height:44px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
-<main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><nav id="nav"></nav>
+<main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><div id="undoRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
-const APP_UPDATED_AT='2026-12-17 07:25';
+const APP_UPDATED_AT='2026-12-17 07:35';
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
 const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
 const NEW_MACHINE_MONTHS_AHEAD=2;
@@ -765,6 +780,20 @@ const normCustomShops=rawList=>{
     const name=String(item.name||'').trim();
     if(!name)continue;
     const strongDays=String(item.strongDays||'店舗告知をご確認ください').trim()||'店舗告知をご確認ください';
+    const base=Object.hasOwn(SHOP_DIRECTORY,name)?SHOP_DIRECTORY[name]:null;
+    if(base){
+      // 内蔵店舗と同名：元の情報とルールは残し、入力されたルールと記念日だけを反映する
+      const noRule='店舗告知をご確認ください';
+      const added=strongDays===noRule?null:parseDaysPredFromText(strongDays);
+      const anni=String(item.anniversary||'').trim();
+      out[name]={
+        ...base,
+        strongDays:!added?base.strongDays:base.strongDays===noRule?strongDays:`${base.strongDays}／追加：${strongDays}`,
+        anniversary:anni&&anni!=='公式発表をご確認ください'?anni:base.anniversary,
+        daysPred:added?(d,m)=>base.daysPred(d,m)||added(d,m):base.daysPred
+      };
+      continue;
+    }
     out[name]={
       strongDays,
       anniversary:String(item.anniversary||'公式発表をご確認ください').trim()||'公式発表をご確認ください',
@@ -836,6 +865,7 @@ let customShopDraftName='';
 let customShopDraftDays='';
 let customShopDraftAnni='';
 let textImportDraft='';
+let budgetDraft=null;
 
 function getAllShopDirectory(){
   return {...SHOP_DIRECTORY,...normCustomShops(db.customShops)};
@@ -924,7 +954,7 @@ function addCustomShopFromDraft(){
     selectedWatchPickerShop=previousPicker;
   }
   syncEvePopupState(false);
-  msg=ok?`オリジナル店舗「${name}」を追加し、前日告知の対象に登録しました。`:'店舗の保存に失敗しました。入力内容は保持しています。';
+  msg=ok?(Object.hasOwn(SHOP_DIRECTORY,name)?`「${name}」は内蔵の店舗です。元の情報を残してルールを追加し、前日告知の対象に登録しました。`:`オリジナル店舗「${name}」を追加し、前日告知の対象に登録しました。`):'店舗の保存に失敗しました。入力内容は保持しています。';
   render();
 }
 
@@ -2243,6 +2273,7 @@ function applyRestoreJsonText(t,sourceName='',confirmed=false){
   evePopupAckDate='';
   applyTheme();
   lastTouched=null;
+  clearUndo();
   resetDraft();
   setArm('');
   const feedsOk=restoreFeeds(j.feeds);
@@ -2310,6 +2341,28 @@ ${canDeleteSelected?`<button type="button" class="secondary danger" id="deleteSe
 </div>`;
 }
 
+const HOME_LIMIT=5;
+function homeTodayHtml(){
+  const mmdd=todayMmDd();
+  const machines=machinesForDate(mmdd);
+  const todayDt=startOfToday();
+  const events=rangedShopEvents().filter(ev=>isWatchedShop(ev.shop));
+  const line=(attr,badge,text,cls='')=>`<button type="button" class="home-line" ${attr}>${badge}<span${cls?` class="${cls}"`:''}>${text}</span></button>`;
+  const more=(go,label)=>`<button type="button" class="home-line more" data-go="${go}">${label} ›</button>`;
+  let machineHtml=machines.slice(0,HOME_LIMIT).map(m=>line(`data-go="newtab" data-key="${esc(machineKeyOf(m))}"`,`<span class="tag">${esc(m.type)}</span>`,esc(m.name))).join('');
+  if(machines.length>HOME_LIMIT)machineHtml+=more('newtab',`他${machines.length-HOME_LIMIT}機種を見る`);
+  if(!machines.length){
+    const dateOf=m=>resolveMmDdToDate(m.date,'',m.ym);
+    const next=pruneBeyondTwoMonths(newMachines).map(dateOf).filter(dt=>dt&&dt>todayDt).sort((a,b)=>a-b)[0];
+    const count=next?pruneBeyondTwoMonths(newMachines).filter(m=>dateOf(m)?.getTime()===next.getTime()).length:0;
+    machineHtml=`<div class="s home-empty">本日の導入はありません。</div>`+(next?more('newtab',`次は${next.getMonth()+1}/${next.getDate()}（${count}機種）`):'');
+  }
+  let eventHtml=events.slice(0,HOME_LIMIT).map(ev=>line(`data-go="event" data-key="${esc(shopKeyOf(ev))}"`,resolveEventDate(ev)?.getTime()===todayDt.getTime()?'<span class="today-badge">本日</span>':`<span class="tag">${esc(ev.date)}</span>`,`<b class="home-sub">${esc(ev.shop)}</b><span class="home-sub">${esc(ev.title)}</span>`,'home-two')).join('');
+  if(events.length>HOME_LIMIT)eventHtml+=more('event',`他${events.length-HOME_LIMIT}件を見る`);
+  if(!events.length)eventHtml=`<div class="s home-empty">${db.watchedShops.length?'予定はありません。':'店舗が未登録です。設定から登録できます。'}</div>`;
+  return `<div class="card home-today" style="margin-top:12px"><div class="home-head">本日の新台${machines.length?`（${machines.length}機種）`:''}</div>${machineHtml}<div class="home-head">登録店のイベント</div>${eventHtml}</div>`;
+}
+
 const views={
 home(){
 const m=ymd(new Date()).slice(0,7);
@@ -2318,8 +2371,9 @@ const netMonth=sum(a,diff);
 const inv=sum(a,r=>r.in);
 const recentList=sorted().slice(0,5);
 const pct=db.budget?Math.round(inv/db.budget*100):0;
-return `${tomorrowAlertBannerHtml()}${todayReleaseBannerHtml()}<div class="card"><div class="s">今月の収支</div><div class="big">${pl(netMonth)}</div><div class="grid"><div><span class="s">投資</span><b>${yen(inv)}</b></div><div><span class="s">回収</span><b>${yen(sum(a,r=>r.out))}</b></div><div><span class="s">勝敗</span><b>${a.filter(r=>diff(r)>0).length}勝${a.filter(r=>diff(r)<0).length}敗</b></div></div>
+return `${tomorrowAlertBannerHtml()}<div class="card"><div class="s">今月の収支</div><div class="big">${pl(netMonth)}</div><div class="grid"><div><span class="s">投資</span><b>${yen(inv)}</b></div><div><span class="s">回収</span><b>${yen(sum(a,r=>r.out))}</b></div><div><span class="s">勝敗</span><b>${a.filter(r=>diff(r)>0).length}勝${a.filter(r=>diff(r)<0).length}敗</b></div></div>
 <div class="grid two-col"><div><span class="s">通算の連勝・連敗</span><b>${calcStreak(chronological())}</b></div><div><span class="s">今月の勝ち越し</span><b>${calcWinDays(a)}</b></div></div></div>
+${homeTodayHtml()}
 ${db.budget?`<h2>今月の予算（投資上限 ${yen(db.budget)}・${pct}%）</h2><div class="card"><div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="${inv>db.budget?'m':'s'}" style="margin-top:6px">${inv>db.budget?'投資 '+yen(inv-db.budget)+' オーバー':'投資枠あと '+yen(db.budget-inv)}</div><div class="s" style="margin-top:4px">純収支ベース：${pl(netMonth)}（予算比 ${pl(db.budget+netMonth)}）</div></div>`:''}
 <h2>最近の遊技</h2><div class="card">${recentList.length?recentList.map(item).join(''):'<div class="s">記録はありません。</div>'}</div>`},
 event(){
@@ -2425,7 +2479,7 @@ set(){return `<h2 style="margin-top:0">データ管理</h2>
 <h2>前日通知時刻</h2>
 ${renderNotifySettingsCard()}
 ${renderWatchedShopsCard()}
-<label for="budget">月の投資上限（円）</label><input id="budget" inputmode="numeric" value="${db.budget||''}"><button type="button" class="primary" id="budgetBtn">上限を保存</button>
+<label for="budget">月の投資上限（円）</label><input id="budget" inputmode="numeric" value="${esc(budgetDraft??(db.budget||''))}"><button type="button" class="primary" id="budgetBtn">上限を保存</button>
 <h2>表示テーマ</h2>
 <div class="three">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k,label])=>`<button type="button" class="${db.theme===k?'on':''}" data-theme="${k}">${label}</button>`).join('')}</div>
 <button type="button" class="secondary danger" id="clearAllBtn">${armed==='clearAll'?'本当にすべての遊技記録を消去する':'遊技記録をすべて消去'}</button>
@@ -2460,6 +2514,34 @@ function renderWhenIdle(){
   }
   render();
 }
+// 削除の取り消し（15秒以内。続けて削除した分はまとめて戻せる）
+const UNDO_MS=15000;
+let undoRecords=[],undoTimer=null;
+function renderUndoBar(){
+  $('undoRoot').innerHTML=undoRecords.length?`<div class="undo-bar${tab==='add'?' above-savebar':''}" role="status"><span>${undoRecords.length}件削除しました</span><button type="button" id="undoDeleteBtn">元に戻す</button><button type="button" id="closeUndoBtn" class="undo-close" aria-label="閉じる">×</button></div>`:'';
+  $('toast').classList.toggle('above-undo',undoRecords.length>0);
+  $('app').classList.toggle('has-undo',undoRecords.length>0);
+}
+function clearUndo(){
+  undoRecords=[];
+  clearTimeout(undoTimer);
+  renderUndoBar();
+}
+function rememberDeleted(list){
+  if(!list.length)return;
+  undoRecords=[...undoRecords,...list];
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(clearUndo,UNDO_MS);
+}
+function undoDelete(){
+  const have=new Set(db.rec.map(r=>r.id));
+  const back=undoRecords.filter(r=>!have.has(r.id));
+  db.rec=[...db.rec,...back];
+  db.fileTime=nowStampJp();
+  if(!save()){msg=SAVE_FAILED_MSG;return;}
+  clearUndo();
+  msg=`${back.length}件を元に戻しました。`;
+}
 function render(){
 const restoreArmed=armed==='restore'&&pendingRestoreText;
 const alertInfo=tab==='home'||tab==='set'?getBackupAlertInfo():null;
@@ -2471,6 +2553,7 @@ $('nav').innerHTML=[['home','ホーム'],['list','カレンダー'],['add','＋ 
   return k==='add'?`<button type="button" data-tab="add" class="add${on?' on':''}"><span>${v}</span></button>`:`<button type="button" data-tab="${k}" class="${on?'on':''}">${v}</button>`;
 }).join('');
 renderEvePopup();
+renderUndoBar();
 syncToast(stickyMsg);
 preview()}
 
@@ -2506,6 +2589,7 @@ document.addEventListener('input',e=>{
     if($('qItems'))$('qItems').innerHTML=rows.length?rows.map(item).join(''):'<div class="s">条件に合う記録はありません。</div>';
     return;
   }
+  if(id==='budget'){budgetDraft=e.target.value;return;}
   if(id==='eventTextPaste'){textImportDraft=e.target.value;return;}
   if(id==='customShopName'){customShopDraftName=e.target.value;return;}
   if(id==='customShopDays'){customShopDraftDays=e.target.value;return;}
@@ -2550,6 +2634,7 @@ document.addEventListener('change',e=>{
   const id=e.target.id;
   if(id==='budget'){
     e.target.value=cleanInt(e.target.value);
+    budgetDraft=e.target.value;
     return;
   }
   if(id==='watchShopSelect'){
@@ -2629,10 +2714,30 @@ if(b.id==='quickLoadBackupBtn'){
   triggerLoadBackupFile();
   return;
 }
+if(b.id==='closeUndoBtn'){clearUndo();return;}
+if(b.id==='undoDeleteBtn'){
+  if(tab==='add')syncFormFromDom();
+  setArm('');
+  undoDelete();
+  render();
+  return;
+}
 const d=b.dataset;
+if(d.go){
+  setArm('');
+  msg='';
+  tab=lastInfoTab=d.go;
+  expandedShopKey=expandedMachineKey='';
+  if(d.go==='event'){eventAreaFilter='watched';eventCityFilter='';expandedShopKey=d.key||'';}
+  else{newYmFilter=newTypeFilter='all';expandedMachineKey=d.key||'';}
+  render();scrollTo(0,0);
+  if(d.key)document.querySelector('#app [aria-expanded="true"].shop-link-btn')?.scrollIntoView({block:'center'});
+  return;
+}
 if(d.tab){
   const keepSaveFailed=msg===SAVE_FAILED_MSG;
   if(tab==='add')syncFormFromDom();
+  if(d.tab!=='set')budgetDraft=null;
   tab=d.tab;if(!keepSaveFailed)msg='';setArm('');
   if(tab==='event'||tab==='newtab')lastInfoTab=tab;
   if(tab!=='event')expandedShopKey='';
@@ -2892,7 +2997,7 @@ else if(d.del){
     db.rec=db.rec.filter(r=>r.id!==d.del);
     if(lastTouched?.id===d.del)lastTouched=null;
     setArm('');
-    if(!save()){db.rec=prev;lastTouched=prevLastTouched;msg=SAVE_FAILED_MSG;}else{msg='';if(edit===d.del)resetDraft();}
+    if(!save()){db.rec=prev;lastTouched=prevLastTouched;msg=SAVE_FAILED_MSG;}else{msg='';rememberDeleted(prev.filter(r=>r.id===d.del));if(edit===d.del)resetDraft();}
   }else{
     setArm(d.del);
   }
@@ -2924,7 +3029,7 @@ else if(b.id==='saveBtn'){
  tab='home';
  render();
  scrollTo(0,0)}
-else if(b.id==='budgetBtn'){db.budget=Math.max(0,Math.round(+(cleanInt($('budget').value)||0)));db.fileTime=nowStampJp();setArm('');msg=save()?'上限を保存しました。':SAVE_FAILED_MSG;render()}
+else if(b.id==='budgetBtn'){db.budget=Math.max(0,Math.round(+(cleanInt($('budget').value)||0)));db.fileTime=nowStampJp();setArm('');const ok=save();if(ok)budgetDraft=null;msg=ok?'上限を保存しました。':SAVE_FAILED_MSG;render()}
 else if(b.id==='clearAllBtn'){
   if(armed==='clearAll'){
     const prevRec=[...db.rec];
@@ -2933,7 +3038,7 @@ else if(b.id==='clearAllBtn'){
     lastTouched=null;
     db.fileTime=nowStampJp();
     setArm('');
-    if(!save()){db.rec=prevRec;lastTouched=prevLastTouched;msg=SAVE_FAILED_MSG;}else{msg='すべての遊技記録を消去しました。';if(edit)resetDraft();}
+    if(!save()){db.rec=prevRec;lastTouched=prevLastTouched;msg=SAVE_FAILED_MSG;}else{msg='すべての遊技記録を消去しました。';rememberDeleted(prevRec);if(edit)resetDraft();}
   }else{
     setArm('clearAll');
   }
@@ -2952,6 +3057,7 @@ window.addEventListener('storage',e=>{
   lastSavedDbSnapshot=e.newValue;
   seqCounter=db.rec.reduce((m,r)=>Math.max(m,(r.seq||0)+1),seqCounter);
   lastTouched=null;
+  clearUndo();
   if(edit&&!db.rec.some(r=>r.id===edit)){edit=null;persistDraft();}
   applyTheme();
   syncEvePopupState(false,{deferWhileTyping:true});
@@ -2969,7 +3075,6 @@ form=blank();
 loadDraft();
 loadFeeds();
 window.addEventListener('pagehide',()=>{if(tab==='add')syncFormFromDom();persistDraft();});
-checkTodayNewMachines(false);
 if(loadFailed)msg=LOAD_FAILED_MSG;
 syncEvePopupState(false,{deferWhileTyping:true});
 render();
