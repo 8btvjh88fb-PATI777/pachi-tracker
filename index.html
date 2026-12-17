@@ -145,7 +145,7 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 <main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><div id="undoRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
-const APP_UPDATED_AT='2026-12-17 21:49';
+const APP_UPDATED_AT='2026-12-18 00:06';
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
 const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
 const NEW_MACHINE_MONTHS_AHEAD=2;
@@ -169,6 +169,48 @@ const KOYAKU_ITEMS=[
   {key:'chanceMe',label:'チャンス目',star:'★★★'},
   {key:'strongCherry',label:'🍒 強チェリー',star:'★★★★'},
   {key:'middleCherry',label:'🍒 中段チェリー',star:'★★★★★'}
+];
+const INITIAL_HIENA_MACHINES=[
+  {no:1,year:'2026',name:'Lアカマター',ceiling:'996G（通常Cは999G+α）',target:'550G〜',reset:'300G〜',quit:'ボーナス後32G、引き戻し確認'},
+  {no:2,year:'2026',name:'Lアサルトリリィ',ceiling:'ボーナス間800G+α／AT間1400G+α',target:'620G〜',reset:'150G〜',quit:'AT・ボーナス後30G、引き戻し確認'},
+  {no:3,year:'2026',name:'L押忍！番長番付',ceiling:'CZ間900pt／AT間999G+α',target:'AT後600G〜',reset:'短縮天井599G+α',quit:'AT終了画面・引き戻し確認'},
+  {no:4,year:'2026',name:'L牙狼 闇を照らす者',ceiling:'999G+α',target:'0スルー420G〜',reset:'天井777G+α／狙い目40G〜',quit:'SGB当選までの状態確認'},
+  {no:5,year:'2026',name:'Lソードアート・オンライン オルタナティブ ガンゲイル・オンライン',ceiling:'975G+α',target:'0〜4スルー700G〜',reset:'天井300G+α／狙い目150G〜',quit:'ST終了後50Gと前兆確認'},
+  {no:6,year:'2026',name:'L Vivy -Fluorite Eye’s Song-',ceiling:'800G+αまたは最大6周期',target:'AT後1周期目50pt〜',reset:'40G〜',quit:'AT後即ヤメ、状況により1周期目確認'},
+  {no:7,year:'2026',name:'L魔法少女にあこがれて',ceiling:'AT間999G+α',target:'570G〜',reset:'天井799G／狙い目370G〜',quit:'AT終了後100GのCZ確認'},
+  {no:8,year:'2026',name:'スマスロ パリピ孔明',ceiling:'1009G+α',target:'ST連チャン後600G〜',reset:'428G',quit:'ボーナス後の高確率・伝説モード確認'},
+  {no:9,year:'2026',name:'スマスロ 獣王',ceiling:'999G',target:'サバ連後540G〜',reset:'天井599G／狙い目250G〜',quit:'SC・サバ連終了後の状態確認'},
+  {no:10,year:'2026',name:'Lアクダマドライブ',ceiling:'967G／ST最大6スルー',target:'550G〜／ST4スルー〜',reset:'—',quit:'ST非突破後即ヤメ'},
+  {no:11,year:'2026',name:'スマスロ 虚構推理',ceiling:'1000G',target:'虚構真偽間500G〜',reset:'天井300Gまたは700G／狙い目250G〜',quit:'虚構連モード抜け確認'},
+  {no:12,year:'2026',name:'L ULTRAMAN 最終決戦',ceiling:'CZ間700G+α／AT間1500G+α',target:'通常550G〜',reset:'CZ500G+α／AT1000G+α／狙い目250G〜',quit:'AT終了後の引き戻し区間確認'},
+  {no:13,year:'2026',name:'Lパチスロ からくりサーカス2',ceiling:'CZ間・実ゲーム数・AT間の複数天井',target:'実ゲーム数440G〜',reset:'—',quit:'AT後100Gゾーン確認'},
+  {no:14,year:'2026',name:'Lパチスロ 炎炎ノ消防隊2',ceiling:'ボーナス間850G／炎炎ループ間2000G',target:'ボーナス間670G〜',reset:'天井650G／1500G',quit:'伝導者の罠終了後・炎炎激闘後28G確認'},
+  {no:15,year:'2026',name:'Lアサルトリリィ以外の2026年機種',ceiling:'未確認',target:'未確認',reset:'未確認',quit:'最新解析との照合が必要'},
+  {no:16,year:'2025',name:'スマスロ 化物語',ceiling:'1000G',target:'650G〜',reset:'天井600G／狙い目250G〜',quit:'学習塾ステージ終了まで'},
+  {no:17,year:'2025',name:'銀河英雄伝説 Die Neue These',ceiling:'1000G+α／GSC間2000G+α',target:'ST間650G〜',reset:'450G〜',quit:'ST終了後'},
+  {no:18,year:'2025',name:'L革命機ヴァルヴレイヴ2',ceiling:'ボーナス・AT間1500G+α／CZ間999G',target:'CZ間600G〜／5周期目〜',reset:'—',quit:'ボーナス後・AT後66G確認'},
+  {no:19,year:'2025',name:'L荒野のコトブキ飛行隊',ceiling:'AT間1500G+α／CZ6スルー後',target:'AT間800G〜',reset:'330G〜',quit:'ST・上位AT後100G'},
+  {no:20,year:'2025',name:'スマスロ バベル',ceiling:'1280G',target:'550G〜／サソリ7回以上',reset:'天井900G／狙い目300G〜',quit:'ボーナス後144G'},
+  {no:21,year:'2025',name:'スマスロ 新鬼武者3',ceiling:'1000G+α／最大6周期',target:'AT後520G〜',reset:'350G〜',quit:'AT終了後の示唆・1周期目確認'},
+  {no:22,year:'2025',name:'スマスロ 東京リベンジャーズ',ceiling:'通常1190G／東卍チャンス4スルー後',target:'未確認',reset:'未確認',quit:'未確認'},
+  {no:23,year:'2025',name:'L咲-Saki-頂上決戦',ceiling:'1000G+α／8周期／CZ6スルー',target:'540G〜',reset:'240G〜',quit:'CZ前兆否定'},
+  {no:24,year:'2025',name:'Lアズールレーン THE ANIMATION',ceiling:'350G+α／ボーナス9スルー／AT間2000G+α',target:'170G〜または240G〜／AT間1200G〜',reset:'—',quit:'AT後ボーナス1回当選まで'},
+  {no:25,year:'2025',name:'LBパチスロ ヱヴァンゲリヲン 約束の扉',ceiling:'ゲーム数天井なし',target:'設定狙い中心',reset:'—',quit:'ボーナス・BT終了画面確認'},
+  {no:26,year:'2025',name:'スマスロ ギルティクラウン2',ceiling:'最大1000G',target:'AT間550G〜',reset:'—',quit:'AT終了後即ヤメ、BIG後RT状態確認'},
+  {no:27,year:'2025',name:'L ULTRAMAN',ceiling:'998G+α',target:'550G〜',reset:'300G〜',quit:'AT後100G以内の引き戻し確認'},
+  {no:28,year:'2025',name:'L機動戦士ガンダムSEED',ceiling:'AT間1280G+α／CZ間777G',target:'600G〜',reset:'天井750G／狙い目300G〜',quit:'AT終了後99G確認'},
+  {no:29,year:'2025',name:'回胴黙示録カイジ 狂宴',ceiling:'1000G+α／短縮800G',target:'550G〜',reset:'340G〜',quit:'ボーナス後50G以上、前兆確認'},
+  {no:30,year:'2025',name:'スマスロ シャーマンキング',ceiling:'ボーナス間800G+α／憑依ポイント1000pt',target:'500G〜／憑依ポイント850pt〜',reset:'240G〜',quit:'AT・ボーナス後の状態確認'},
+  {no:31,year:'2025',name:'スマスロ 東京喰種',ceiling:'CZ間600G／AT間1200G',target:'CZ間360G〜／AT間650G〜',reset:'CZ間200G',quit:'AT後14G'},
+  {no:32,year:'2025',name:'Lありふれた職業で世界最強',ceiling:'通常1000G+α／ミュウボーナス4スルー後',target:'3スルー以降／AT後500G〜',reset:'260G〜',quit:'AT後の前兆確認'},
+  {no:33,year:'2025',name:'Lシン・エヴァンゲリオン',ceiling:'通常800G+α／ボーナス間1200G+α',target:'ボーナス間600G〜',reset:'—',quit:'AT・ボーナス終了画面確認'},
+  {no:34,year:'2025',name:'L島娘',ceiling:'通常モード500G／REG15スルー後',target:'REGスルー回数・ゲーム数を併用',reset:'短縮時200G〜',quit:'（超）ときめきゾーン終了'},
+  {no:35,year:'2025',name:'Lサラリーマン金太郎',ceiling:'BIG・AT後999G+α／REG後800G+α',target:'490G〜／REG後350G〜',reset:'180G〜',quit:'ボーナス後の高確・AT後ストック確認'},
+  {no:36,year:'2025',name:'スマスロ ありふれた職業で世界最強',ceiling:'32番を参照',target:'32番を参照',reset:'32番を参照',quit:'32番を参照'},
+  {no:37,year:'2025',name:'SHAKE BONUS TRIGGER',ceiling:'非搭載',target:'設定狙い主体',reset:'—',quit:'BB・RB終了後の設定示唆確認'},
+  {no:38,year:'2025',name:'クレアの秘宝伝 ボーナストリガーver.',ceiling:'非搭載',target:'設定狙い主体',reset:'—',quit:'ボーナス終了画面確認'},
+  {no:39,year:'2025',name:'Lパチスロ 喰霊-零-Re',ceiling:'999G+α',target:'等価500G〜',reset:'—',quit:'ART終了後の状態確認'},
+  {no:40,year:'2025',name:'L主役は銭形5',ceiling:'1250G',target:'680G〜',reset:'天井850G／狙い目300G〜',quit:'ST終了後80G確認'}
 ];
 const SHOP_DIRECTORY={
   'マルハン小山千駄塚店':{
@@ -592,7 +634,6 @@ const resolveMmDdToDate=(mmdd,hintText='',fallbackYm='')=>{
   if(!norm)return null;
   const [evM,evD]=norm.split('/').map(Number);
 
-  // 本文中の別の日付（告知日など）を開催日と取り違えないよう、月日が一致する年月日だけ使う
   const ymMatch=[...String(hintText||'').matchAll(/(202\d)[\/\-](\d{1,2})[\/\-](\d{1,2})/g)].find(m=>Number(m[2])===evM&&Number(m[3])===evD);
   if(ymMatch){
     const dt=new Date(Number(ymMatch[1]),Number(ymMatch[2])-1,Number(ymMatch[3]));
@@ -782,7 +823,6 @@ const normCustomShops=rawList=>{
     const strongDays=String(item.strongDays||'店舗告知をご確認ください').trim()||'店舗告知をご確認ください';
     const base=Object.hasOwn(SHOP_DIRECTORY,name)?SHOP_DIRECTORY[name]:null;
     if(base){
-      // 内蔵店舗と同名：元の情報とルールは残し、入力されたルールと記念日だけを反映する
       const noRule='店舗告知をご確認ください';
       const added=strongDays===noRule?null:parseDaysPredFromText(strongDays);
       const anni=String(item.anniversary||'').trim();
@@ -978,6 +1018,7 @@ let newMachines=pruneBeyondTwoMonths([...INITIAL_NEW_MACHINES]);
 let newYmFilter='all',newTypeFilter='all',newSyncedAt='初期リスト（当月〜2か月先）',newLoading=false,autoFetchedOnce=false;
 let expandedMachineKey='';
 let releasedOpen=false;
+let hienaYearFilter='all',hienaQuery='',expandedHienaNo=0;
 let alertDismissedDate='';
 let eveAlertDismissedDate='';
 let popupOpen=false;
@@ -1045,6 +1086,20 @@ function renderMachineDetailCard(m){
 </dl>
 <button type="button" class="primary" style="margin-top:8px;min-height:38px;font-size:13px" data-usemachine="${esc(m.name)}" data-usetype="${esc(m.type)}">この機種を入力にセット</button>
 </div>`;
+}
+
+function filteredHienaMachines(){
+  const q=hienaQuery.trim().toLowerCase();
+  return INITIAL_HIENA_MACHINES.filter(m=>{
+    if(hienaYearFilter!=='all'&&m.year!==hienaYearFilter)return false;
+    if(!q)return true;
+    return [m.no,m.year,m.name,m.ceiling,m.target,m.reset,m.quit].some(v=>String(v||'').toLowerCase().includes(q));
+  });
+}
+
+function hienaRowHtml(m){
+  const isOpen=expandedHienaNo===m.no;
+  return `<div class="row"><div><span class="tag">${esc(m.year)}年</span><button type="button" class="shop-link-btn" data-hienano="${m.no}" aria-expanded="${isOpen}">${esc(m.name)}</button><div class="s">狙い目：${esc(m.target)}／やめ：${esc(m.quit)}</div>${isOpen?`<div class="shop-detail-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>#${m.no} ${esc(m.name)}</b><button type="button" data-close-hiena="1" style="min-height:30px;padding:2px 8px;font-size:12px">閉じる</button></div><dl class="shop-detail-dl"><dt>天井</dt><dd>${esc(m.ceiling)}</dd><dt>狙い目</dt><dd>${esc(m.target)}</dd><dt>リセット</dt><dd>${esc(m.reset)}</dd><dt>やめどき</dt><dd>${esc(m.quit)}</dd></dl></div>`:''}</div><button type="button" data-usemachine="${esc(m.name)}" data-usetype="スロット">入力</button></div>`;
 }
 
 function parseMmDdParts(mmdd){
@@ -1311,7 +1366,6 @@ async function saveBackupJson(){
     const stampJp=nowStampJp();
     const fileName=`pachi-tracker-${nowStampFile()}.json`;
     const payload=JSON.stringify({...db,fileName,fileTime:stampJp,lastBackupAt:nowMs,feeds:backupFeeds()},null,2);
-    // スマホのアプリ版はダウンロードが効かない場合があるため、共有画面から保存する
     let shared=false;
     if(isStandalonePwa()&&window.matchMedia?.('(pointer: coarse)').matches&&navigator.share&&navigator.canShare){
       const file=new File([payload],fileName,{type:'application/json'});
@@ -1451,12 +1505,10 @@ function saveFeed(name,list){
     return true;
   }catch(_e){return false;}
 }
-// HTML内の初期リストと、その識別キー
 const BUILTIN_FEEDS={
   events:{list:()=>dedupeEvents(INITIAL_SHOP_EVENTS),keyOf:ev=>shopKeyOf(ev)},
   machines:{list:()=>dedupeNewMachines(INITIAL_NEW_MACHINES),keyOf:m=>machineKeyOf(m)}
 };
-// 前回の起動以降に初期リストで追加・修正・削除された分だけを、端末に保存済みの一覧へ反映する
 function syncBuiltinFeeds(){
   try{
     const f=JSON.parse(localStorage.getItem(FEEDS_KEY))||{};
@@ -1481,7 +1533,6 @@ function syncBuiltinFeeds(){
     localStorage.setItem(FEEDS_KEY,JSON.stringify(f));
   }catch(_e){}
 }
-// バックアップには、初期リストにない分（貼り付け追加・取り込み・自動取得）を入れる
 function backupFeeds(){
   const extra=(name,items)=>{
     const {list,keyOf}=BUILTIN_FEEDS[name];
@@ -1490,7 +1541,6 @@ function backupFeeds(){
   };
   return {events:extra('events',shopEvents),machines:extra('machines',newMachines)};
 }
-// 復元は今ある一覧に追加する形（同じ項目はバックアップ側を優先）
 function restoreFeeds(feeds){
   const pick=name=>Array.isArray(feeds?.[name])?feeds[name].filter(x=>x&&typeof x==='object'):[];
   const events=pick('events'),machines=pick('machines');
@@ -2420,6 +2470,16 @@ return `${todayReleaseBannerHtml()}<div class="card">
 <div class="card">${upcoming.length?upcoming.map(machineRow).join(''):'<div class="s">該当する機種はありません。</div>'}</div>
 ${released.length?`<button type="button" class="secondary" id="toggleReleasedBtn" aria-expanded="${releasedOpen}">導入済み（${released.length}機種）を${releasedOpen?'閉じる':'表示'}</button>`:''}
 ${released.length&&releasedOpen?`<div class="card" style="margin-top:8px">${released.map(machineRow).join('')}</div>`:''}`},
+hiena(){
+const rows=filteredHienaMachines();
+return `<div class="card">
+<div><b>パチスロ ハイエナ情報DB</b><div class="s">対象：2024/12/18〜2026/12/18（暫定メモ・実戦前に最新解析を確認）</div></div>
+<div class="filters">${[['all','全機種'],['2026','2026年'],['2025','2025年']].map(([k,label])=>`<button type="button" class="${hienaYearFilter===k?'on':''}" data-hyear="${k}">${label}</button>`).join('')}</div>
+<label for="hienaSearch">機種名・天井・狙い目・やめどき検索</label>
+<input id="hienaSearch" placeholder="例：番長、550G、リセット、即ヤメ" value="${esc(hienaQuery)}">
+</div>
+<h2>該当機種（${rows.length}件・機種名タップで詳細／入力でセット）</h2>
+<div class="card" id="hienaList">${rows.length?rows.map(hienaRowHtml).join(''):'<div class="s">該当する機種はありません。</div>'}</div>`},
 add(){
 const todayStr=dayOffsetYmd(0),yesterdayStr=dayOffsetYmd(-1);
 return `<div class="two">${['スロット','パチンコ'].map(t=>`<button type="button" class="${form.type===t?'on':''}" data-pick="type" data-v="${t}">${t}</button>`).join('')}</div>
@@ -2504,7 +2564,6 @@ function dismissToast(){
   clearTimeout(toastTimer);
   $('toast').textContent='';
 }
-// 通信完了やタイマーなど、ユーザー操作以外からの再描画はこちらを使う（入力中の欄を作り直さない）
 let idleRenderTimer=null;
 function renderWhenIdle(){
   clearTimeout(idleRenderTimer);
@@ -2514,7 +2573,6 @@ function renderWhenIdle(){
   }
   render();
 }
-// 削除の取り消し（15秒以内。続けて削除した分はまとめて戻せる）
 const UNDO_MS=15000;
 let undoRecords=[],undoTimer=null;
 function renderUndoBar(){
@@ -2547,7 +2605,8 @@ const restoreArmed=armed==='restore'&&pendingRestoreText;
 const alertInfo=tab==='home'||tab==='set'?getBackupAlertInfo():null;
 const stickyMsg=Boolean(msg)&&(Boolean(restoreArmed)||msg===LOAD_FAILED_MSG||msg===SAVE_FAILED_MSG);
 const alertBannerTop=alertInfo?`<div class="backup-reminder" role="status"><div><b>保存のお知らせ</b>：${esc(alertInfo.text)}</div><div style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="primary" style="margin-top:0" id="reminderSaveBtn">保存</button><button type="button" id="dismissBackupReminderBtn">後で</button></div></div>`:'';
-$('app').innerHTML=`<div class="head"><div class="head-left"><h1>PACHI TRACKER</h1><span class="badge">${db.rec.length}件</span></div><div class="head-right"><button type="button" class="gear-btn${tab==='set'?' on':''}" data-tab="set" aria-label="設定">⚙</button></div></div><div style="height:8px"></div>${alertBannerTop}${stickyMsg?`<div class="note" role="status">${esc(msg)}</div>`:''}${restoreArmed?'<button type="button" class="primary" style="margin:0 0 10px" id="headLoadBtn">復元を確定する</button>':''}${tab==='event'||tab==='newtab'?`<div class="two" style="margin-bottom:10px">${[['event','イベント'],['newtab','新台']].map(([k,label])=>`<button type="button" class="${tab===k?'on':''}" data-tab="${k}">${label}</button>`).join('')}</div>`:''}${views[tab]()}`;
+const infoSubTabs=tab==='event'||tab==='newtab'||tab==='hiena'?`<div class="three" style="margin-bottom:10px">${[['event','イベント'],['newtab','新台'],['hiena','ハイエナ']].map(([k,label])=>`<button type="button" class="${tab===k?'on':''}" data-tab="${k}">${label}</button>`).join('')}</div>`:'';
+$('app').innerHTML=`<div class="head"><div class="head-left"><h1>PACHI TRACKER</h1><span class="badge">${db.rec.length}件</span></div><div class="head-right"><button type="button" class="gear-btn${tab==='set'?' on':''}" data-tab="set" aria-label="設定">⚙</button></div></div><div style="height:8px"></div>${alertBannerTop}${stickyMsg?`<div class="note" role="status">${esc(msg)}</div>`:''}${restoreArmed?'<button type="button" class="primary" style="margin:0 0 10px" id="headLoadBtn">復元を確定する</button>':''}${infoSubTabs}${views[tab]()}`;
 $('nav').innerHTML=[['home','ホーム'],['list','カレンダー'],['add','＋ 入力'],['stats','分析'],[lastInfoTab,'情報']].map(([k,v])=>{
   const on=tab===k;
   return k==='add'?`<button type="button" data-tab="add" class="add${on?' on':''}"><span>${v}</span></button>`:`<button type="button" data-tab="${k}" class="${on?'on':''}">${v}</button>`;
@@ -2580,6 +2639,14 @@ $('fileInput').addEventListener('change',async e=>{
 
 document.addEventListener('input',e=>{
   const id=e.target.id;
+  if(id==='hienaSearch'){
+    hienaQuery=e.target.value;
+    const rows=filteredHienaMachines();
+    const h2=document.querySelector('#app h2');
+    if(h2)h2.textContent=`該当機種（${rows.length}件・機種名タップで詳細／入力でセット）`;
+    if($('hienaList'))$('hienaList').innerHTML=rows.length?rows.map(hienaRowHtml).join(''):'<div class="s">該当する機種はありません。</div>';
+    return;
+  }
   if(id==='qFilter'){
     if(armed)setArm('');
     filterQuery=e.target.value;
@@ -2739,9 +2806,10 @@ if(d.tab){
   if(tab==='add')syncFormFromDom();
   if(d.tab!=='set')budgetDraft=null;
   tab=d.tab;if(!keepSaveFailed)msg='';setArm('');
-  if(tab==='event'||tab==='newtab')lastInfoTab=tab;
+  if(tab==='event'||tab==='newtab'||tab==='hiena')lastInfoTab=tab;
   if(tab!=='event')expandedShopKey='';
   if(tab!=='newtab')expandedMachineKey='';
+  if(tab!=='hiena')expandedHienaNo=0;
   if(tab==='add'){
     if(!hasDraft())startNewEntry();
   }
@@ -2837,6 +2905,9 @@ else if(d.useshop){
 else if(b.id==='toggleReleasedBtn'){setArm('');releasedOpen=!releasedOpen;expandedMachineKey='';msg='';render();}
 else if(d.nym){setArm('');newYmFilter=d.nym;expandedMachineKey='';msg='';render();}
 else if(d.ntype){setArm('');newTypeFilter=d.ntype;expandedMachineKey='';msg='';render();}
+else if(d.hyear){setArm('');hienaYearFilter=d.hyear;expandedHienaNo=0;msg='';render();}
+else if(d.hienano){const n=+d.hienano||0;expandedHienaNo=expandedHienaNo===n?0:n;render();}
+else if(d.closeHiena){expandedHienaNo=0;render();}
 else if(b.id==='refreshNewBtn'){setArm('');expandedMachineKey='';await fetchLiveNewMachines(false);}
 else if(d.mkey){setArm('');expandedMachineKey=expandedMachineKey===d.mkey?'':d.mkey;msg='';render();}
 else if(d.closeMachine){expandedMachineKey='';render();}
@@ -2844,6 +2915,7 @@ else if(d.usemachine){
   setArm('');
   popupOpen=false;
   expandedMachineKey='';
+  expandedHienaNo=0;
   if(tab==='add')syncFormFromDom();
   const hasPlayData=['machineNo','startCount','in','out','memo'].some(k=>String(form[k]||''))||Object.values(koyaku).some(v=>v>0);
   if(edit||(hasPlayData&&form.name&&form.name!==d.usemachine)){
