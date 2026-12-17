@@ -145,7 +145,7 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 <main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><div id="undoRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
-const APP_UPDATED_AT='2026-12-17 07:35';
+const APP_UPDATED_AT='2026-12-17 21:49';
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
 const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
 const NEW_MACHINE_MONTHS_AHEAD=2;
@@ -2346,7 +2346,7 @@ function homeTodayHtml(){
   const mmdd=todayMmDd();
   const machines=machinesForDate(mmdd);
   const todayDt=startOfToday();
-  const events=rangedShopEvents().filter(ev=>isWatchedShop(ev.shop));
+  const events=rangedShopEvents().filter(ev=>isWatchedShop(ev.shop)&&resolveEventDate(ev)?.getTime()===todayDt.getTime());
   const line=(attr,badge,text,cls='')=>`<button type="button" class="home-line" ${attr}>${badge}<span${cls?` class="${cls}"`:''}>${text}</span></button>`;
   const more=(go,label)=>`<button type="button" class="home-line more" data-go="${go}">${label} ›</button>`;
   let machineHtml=machines.slice(0,HOME_LIMIT).map(m=>line(`data-go="newtab" data-key="${esc(machineKeyOf(m))}"`,`<span class="tag">${esc(m.type)}</span>`,esc(m.name))).join('');
@@ -2357,10 +2357,10 @@ function homeTodayHtml(){
     const count=next?pruneBeyondTwoMonths(newMachines).filter(m=>dateOf(m)?.getTime()===next.getTime()).length:0;
     machineHtml=`<div class="s home-empty">本日の導入はありません。</div>`+(next?more('newtab',`次は${next.getMonth()+1}/${next.getDate()}（${count}機種）`):'');
   }
-  let eventHtml=events.slice(0,HOME_LIMIT).map(ev=>line(`data-go="event" data-key="${esc(shopKeyOf(ev))}"`,resolveEventDate(ev)?.getTime()===todayDt.getTime()?'<span class="today-badge">本日</span>':`<span class="tag">${esc(ev.date)}</span>`,`<b class="home-sub">${esc(ev.shop)}</b><span class="home-sub">${esc(ev.title)}</span>`,'home-two')).join('');
+  let eventHtml=events.slice(0,HOME_LIMIT).map(ev=>line(`data-go="event" data-key="${esc(shopKeyOf(ev))}"`,'<span class="today-badge">本日</span>',`<b class="home-sub">${esc(ev.shop)}</b><span class="home-sub">${esc(ev.title)}</span>`,'home-two')).join('');
   if(events.length>HOME_LIMIT)eventHtml+=more('event',`他${events.length-HOME_LIMIT}件を見る`);
-  if(!events.length)eventHtml=`<div class="s home-empty">${db.watchedShops.length?'予定はありません。':'店舗が未登録です。設定から登録できます。'}</div>`;
-  return `<div class="card home-today" style="margin-top:12px"><div class="home-head">本日の新台${machines.length?`（${machines.length}機種）`:''}</div>${machineHtml}<div class="home-head">登録店のイベント</div>${eventHtml}</div>`;
+  if(!events.length)eventHtml=`<div class="s home-empty">${db.watchedShops.length?'本日の予定はありません。':'店舗が未登録です。設定から登録できます。'}</div>`;
+  return `<div class="card home-today" style="margin-top:12px"><div class="home-head">本日の新台${machines.length?`（${machines.length}機種）`:''}</div>${machineHtml}<div class="home-head">本日の登録店イベント${events.length?`（${events.length}件）`:''}</div>${eventHtml}</div>`;
 }
 
 const views={
