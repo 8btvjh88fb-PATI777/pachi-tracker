@@ -11,6 +11,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23171a2b'/%3E%3Ccircle cx='90' cy='90' r='62' fill='none' stroke='%23f2b01e' stroke-width='8'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='72' fill='%23f2b01e'%3E777%3C/text%3E%3C/svg%3E">
 <title>PACHI TRACKER Mobile</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2100579134228736"
+     crossorigin="anonymous"></script>
 <style>
 :root{
   --bg:#eef0f6;--card:#fff;--fg:#171a2b;--mute:#626880;--line:#d9dce8;--accent:#f2b01e;--on:#1d1600;--plus:#1463d6;--minus:#cc2f45;
@@ -2547,7 +2549,14 @@ ${renderWatchedShopsCard()}
 <h2>表示テーマ</h2>
 <div class="three">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k,label])=>`<button type="button" class="${db.theme===k?'on':''}" data-theme="${k}">${label}</button>`).join('')}</div>
 <button type="button" class="secondary danger" id="clearAllBtn">${armed==='clearAll'?'本当にすべての遊技記録を消去する':'遊技記録をすべて消去'}</button>
-<div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">更新日時：${esc(APP_UPDATED_AT)} / 現在の登録数：${db.rec.length} 件</div></div>`}};
+<div class="card" style="margin-top:16px"><div><b>PACHI TRACKER Mobile</b></div><div class="s" style="margin-top:4px">更新日時：${esc(APP_UPDATED_AT)} / 現在の登録数：${db.rec.length} 件</div></div>
+<h2>このアプリについて・プライバシーポリシー</h2>
+<div class="card s" style="line-height:1.8">
+<b style="font-size:14px;color:var(--fg)">このアプリについて</b><br>PACHI TRACKERは、遊技の収支記録・新台情報・イベント情報・ハイエナ情報を個人で管理するための無料ツールです。入力した収支データはお使いの端末のブラウザ内にのみ保存され、運営者のサーバーには送信されません。<br>
+<b style="font-size:14px;color:var(--fg)">ご利用上の注意</b><br>掲載情報（天井・狙い目・イベント・導入日など）は各種公開情報をもとにした目安であり、正確性や収支を保証するものではありません。遊技は20歳になってから。のめり込みに注意し、無理のない範囲でお楽しみください。<br>
+<b style="font-size:14px;color:var(--fg)">広告について</b><br>当サイトはGoogleアドセンスを利用して広告を配信する場合があります。Googleを含む第三者配信事業者はCookieを使用し、ユーザーが過去に当サイトや他のサイトへアクセスした際の情報に基づいて広告を配信します。Googleによる広告Cookieの使用は、<a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:var(--plus)">広告設定</a>で無効にできます。詳しくは<a href="https://policies.google.com/technologies/ads?hl=ja" target="_blank" rel="noopener" style="color:var(--plus)">Googleの広告に関するポリシー</a>をご覧ください。<br>
+<b style="font-size:14px;color:var(--fg)">個人情報の取り扱い</b><br>当アプリは氏名・メールアドレス等の個人情報を収集しません。端末内のデータ消失に備え、「データ管理」からバックアップの保存をおすすめします。
+</div>`}};
 
 let lastInfoTab='event';
 const LOAD_FAILED_MSG='保存データを読み込めませんでした。元データは別名で残しています。バックアップから復元してください。';
