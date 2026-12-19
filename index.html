@@ -148,7 +148,7 @@ nav button.add span{display:inline-block;background:var(--accent);color:var(--on
 <main id="app"></main><div id="toast" class="toast" role="status"></div><div id="popupRoot"></div><div id="undoRoot"></div><nav id="nav"></nav>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 <script>
-const APP_UPDATED_AT='2026-12-19 10:30';
+const APP_UPDATED_AT='2026-12-20 00:40';
 const KEY='pachiTrackerMobile', FIXED_PRESETS=[500,1000,5000,10000];
 const BACKUP_REMINDER_HOURS=24, BACKUP_REMINDER_MS=BACKUP_REMINDER_HOURS*60*60*1000;
 const NEW_MACHINE_MONTHS_AHEAD=2;
@@ -546,18 +546,26 @@ const INITIAL_NEW_MACHINES=[
 ];
 
 const INITIAL_SHOP_EVENTS=[
-  {date:'12/14',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'BASHtv パチフェ(禅)',detail:'2026/12/14(月) スケジュール掲載'},
-  {date:'12/15',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'BASHtv スロフェ(律,輝)',detail:'2026/12/15(火) 抽選8:30〜 / 9:00開店'},
-  {date:'12/15',shop:'ニラク大田原加治屋店',area:'那須塩原市',title:'ぱちタウンコレクション',detail:'2026/12/15(火) 09:00〜23:00'},
-  {date:'12/16',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'フェスメディアX ニャンバーワン2nd',detail:'2026/12/16(水) スケジュール掲載'},
-  {date:'12/16',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'フェスメディアX ナインピース',detail:'2026/12/16(水) 栃木・県南エリア'},
-  {date:'12/17',shop:'マルハン鹿沼店',area:'鹿沼市茂呂',title:'フェスメディアX キングニャンバーワン2nd',detail:'2026/12/17(木) 栃木県スケジュール掲載'},
-  {date:'12/17',shop:'マルハン氏家店',area:'さくら市富野岡',title:'BASHtv スロフェ(律),パチフェ(禅)',detail:'2026/12/17(木) 栃木県スケジュール掲載'},
-  {date:'12/19',shop:'ライブガーデン小山粟宮スタンダード店',area:'小山市粟宮',title:'ぱちおび的来店遊技（ゲスト：カブトムシゆかり）',detail:'2026/12/19(土) 来店予定'},
-  {date:'12/19',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'るいべえ実践来店',detail:'2026/12/19(土) スケジュール掲載'},
-  {date:'12/19',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'ぱちおび的来店遊技（ゲスト：あいちゃん）',detail:'2026/12/19(土) 来店予定'},
+  {date:'12/20',shop:'マルハン氏家店',area:'さくら市富野岡',title:'BASHtv パチフェ(禅)',detail:'2026/12/20(日) スケジュール掲載'},
+  {date:'12/20',shop:'夢屋西那須野店',area:'那須塩原市',title:'ぱちタウンコレクション',detail:'2026/12/20(日) 09:00〜22:45'},
+  {date:'12/20',shop:'ダイナム栃木大田原店 ゆったり館',area:'大田原市',title:'スロセレ(低貸ver)',detail:'2026/12/20(日) 09:00〜22:45'},
+  {date:'12/20',shop:'マルハン那須塩原店',area:'那須塩原市',title:'周年・リニューアル・創業取材',detail:'2026/12/20(日) 09:00〜22:40'},
+  {date:'12/21',shop:'マルハン氏家店',area:'さくら市富野岡',title:'BASHtv スロフェ(律),パチフェ(禅)',detail:'2026/12/21(月) スケジュール掲載'},
   {date:'12/21',shop:'ライブガーデン小山粟宮スタンダード店',area:'小山市粟宮',title:'ぱちおび的来店遊技（ゲスト：神谷玲子）',detail:'2026/12/21(月) 来店予定'},
+  {date:'12/22',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'BASHtv パチフェ(禅)',detail:'2026/12/22(火) スケジュール掲載'},
+  {date:'12/23',shop:'DELGRANDインターパーク店',area:'宇都宮市',title:'DB FIVE 収録（ガット石神ほか）',detail:'2026/12/23(水) 09:00〜15:00'},
+  {date:'12/23',shop:'ニラク大田原加治屋店',area:'那須塩原市',title:'ぱちタウンコレクション',detail:'2026/12/23(水) 09:00〜23:00'},
+  {date:'12/23',shop:'ニラク那須塩原店',area:'那須塩原市',title:'ぱちタウンコレクション',detail:'2026/12/23(水) 09:00〜23:00'},
+  {date:'12/23',shop:'ニラクらくらく館那須塩原店',area:'那須塩原市',title:'ぱちタウンコレクション',detail:'2026/12/23(水) 09:00〜23:00'},
+  {date:'12/23',shop:'マルハン氏家店',area:'さくら市富野岡',title:'BASHtv スロフェ(錬)',detail:'2026/12/23(水) スケジュール掲載'},
+  {date:'12/24',shop:'ジャンジャンデルノザウルス今市店',area:'日光市',title:'ぱちタウンコレクション',detail:'2026/12/24(木) 09:00〜23:00'},
+  {date:'12/24',shop:'ビックマーチ西川田店',area:'宇都宮市',title:'番組収録',detail:'2026/12/24(木) 09:00〜15:00'},
+  {date:'12/25',shop:'PSブランド佐野店',area:'佐野市',title:'SS・蓮くん&ヒカルくん取材（パチ＆スロ必勝本）',detail:'2026/12/25(金) スケジュール掲載'},
+  {date:'12/25',shop:'ジャンジャンデルノザウルス今市店',area:'日光市',title:'ぱちタウンコレクション',detail:'2026/12/25(金) 09:00〜23:00'},
   {date:'12/25',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'スロレポ煌（カワサキカオリ）',detail:'2026/12/25(金) スケジュール掲載'},
+  {date:'12/26',shop:'マルハン那須塩原店',area:'那須塩原市',title:'周年情報',detail:'2026/12/26(土) 09:00〜22:40'},
+  {date:'12/26',shop:'ニラク大田原加治屋店',area:'那須塩原市',title:'妖-あやかし-（あおい）1GAME',detail:'2026/12/26(土) スケジュール掲載'},
+  {date:'12/26',shop:'スーパーライブガーデン小山喜沢店',area:'小山市',title:'スロパチステーション来店取材',detail:'2026/12/26(土) スケジュール掲載'},
   {date:'12/26',shop:'スーパーライブガーデン野木店',area:'下都賀郡野木町',title:'ぱちおび的来店遊技（ゲスト：成田ゆうこ）',detail:'2026/12/26(土) 来店予定'},
   {date:'12/27',shop:'ニラク大田原加治屋店',area:'那須塩原市',title:'1GAME TV生配信（あおい）',detail:'2026/12/27(日) スケジュール掲載'},
   {date:'01/07',shop:'マルハン小山千駄塚店',area:'小山市千駄塚',title:'1月スケジュール取材予定',detail:'2027/01/07(木) 翌月スケジュール掲載'},
