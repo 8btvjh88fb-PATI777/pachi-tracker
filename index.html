@@ -2047,7 +2047,7 @@ async function fetchLiveShopEventsBody(silent){
   const stamp=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
 
   if(collected.length){
-    shopEvents=pruneEndedEvents([...shopEvents,...collected]).slice(0,120);
+    shopEvents=pruneEndedEvents([...collected,...shopEvents]).slice(0,120);
     const cacheSaved=saveFeed('events',shopEvents);
     eventSyncedAt=`複数ソース取得 ${stamp}（${hitCount}系統・${targetMonthsLabel}・${shopEvents.length}件${cacheSaved?'':'・端末保存失敗'}）`;
     if(!silent){
@@ -3219,6 +3219,16 @@ setInterval(()=>{
   syncEvePopupState(false,{deferWhileTyping:true});
   if(prevPopup!==popupOpen)renderEvePopup();
 },30000);
+
+const EVENT_REFETCH_MS=30*60*1000;
+let lastEventFetchAt=Date.now();
+function refetchEventsIfStale(){
+  if(document.hidden||Date.now()-lastEventFetchAt<EVENT_REFETCH_MS)return;
+  lastEventFetchAt=Date.now();
+  fetchLiveShopEvents(true);
+}
+document.addEventListener('visibilitychange',refetchEventsIfStale);
+setInterval(refetchEventsIfStale,60*1000);
 
 form=blank();
 loadDraft();
